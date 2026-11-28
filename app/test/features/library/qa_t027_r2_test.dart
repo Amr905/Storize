@@ -177,7 +177,7 @@ void main() {
       await t.pumpAndSettle();
       expect(c.read(librarySelectionProvider), {1, 2});
       expect(find.text('2 selected'), findsOneWidget);
-      expect(find.textContaining('Check finished'), findsOneWidget);
+      expect(find.text('1 new item saved'), findsOneWidget);
     });
 
     testWidgets('an item that blinks out and back is not selected again', (

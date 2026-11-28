@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:storize_app/background/move_notifier.dart';
+import 'package:storize_app/core/check_lease.dart';
 import 'package:storize_data/scheduler/scheduler.dart';
 import 'package:storize_domain/storize_domain.dart';
 import 'package:storize_instagram/governor/governor.dart';
@@ -116,6 +117,7 @@ final class TaskRouter {
     this._move,
     this._moveNotifier,
     this._moveScheduler,
+    this._checkLease,
     this.budget = const Duration(minutes: 9),
     this.startMargin = const Duration(seconds: 30),
   });
@@ -151,6 +153,7 @@ final class TaskRouter {
   final MoveRunner? _move;
   final MoveNotifier? _moveNotifier;
   final MoveScheduler? _moveScheduler;
+  final CheckLease? _checkLease;
 
   /// The wait before the next `history` task while backfills run.
   static const Duration historyDelay = Duration(minutes: 1);
@@ -208,7 +211,23 @@ final class TaskRouter {
 
   /// A manual "Check now" runs as a user-initiated run (T-048): page mode may
   /// load pages in this background isolate, which a scheduled check may not.
-  Future<bool> _check(CheckScope scope, Map<String, dynamic>? input) {
+  Future<bool> _check(CheckScope scope, Map<String, dynamic>? input) async {
+    // A foreground "Check now" holds the check lease while it runs (T-061):
+    // a retry with back-off beats a second run over the same accounts.
+    final lease = _checkLease;
+    if (lease == null) return _checkUnleased(scope, input);
+    if (!await lease.acquire()) {
+      _log?.log(LogLevel.info, 'background', 'check_skipped reason=lease_held');
+      return false;
+    }
+    try {
+      return await _checkUnleased(scope, input);
+    } finally {
+      await lease.release();
+    }
+  }
+
+  Future<bool> _checkUnleased(CheckScope scope, Map<String, dynamic>? input) {
     if (input?[TaskNames.inputManual] == true) {
       if (input?[inputManualUnmetered] == true) {
         // Dev builds only: the governor ignores the flag in production.

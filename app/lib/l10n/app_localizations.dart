@@ -2057,6 +2057,42 @@ abstract class AppLocalizations {
   /// **'Check now (debug, no limit)'**
   String get debugCheckNowUnmetered;
 
+  /// Snackbar after a finished Check now: the real count of saved items.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new} =1{1 new item saved} other{{count} new items saved}}'**
+  String tgtCheckSaved(int count);
+
+  /// Snackbar when Check now saved items but some accounts could not be checked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new saved} =1{1 new item saved} other{{count} new items saved}}. {failed, plural, =1{1 account couldn\'t be checked} other{{failed} accounts couldn\'t be checked}}'**
+  String tgtCheckPartial(int count, int failed);
+
+  /// Snackbar when Check now finds another check running.
+  ///
+  /// In en, this message translates to:
+  /// **'A check is already running.'**
+  String get tgtCheckBusy;
+
+  /// Snackbar when Check now is stopped by the request limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram limit reached. Try again in about {minutes} min.'**
+  String tgtCheckRateLimited(int minutes);
+
+  /// Snackbar when Check now stops because the session is invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Instagram login needs attention. Log in again to check.'**
+  String get tgtCheckSession;
+
+  /// Snackbar when Check now is offline; the check was queued.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Storize will check in the background.'**
+  String get tgtCheckOffline;
+
   /// Snackbar when Check now fails.
   ///
   /// In en, this message translates to:

@@ -69,26 +69,71 @@ final class PlatformShareService implements ShareService {
   }
 }
 
+/// Why a "check now" run did not finish cleanly.
+enum CheckNowIssue {
+  /// Another check (background or foreground) holds the run lease.
+  busy,
+
+  /// Instagram limited the requests; see [CheckNowResult.retryMinutes].
+  rateLimited,
+
+  /// The Instagram session needs a new login.
+  sessionInvalid,
+
+  /// No connection; the check was queued in the background.
+  offline,
+}
+
 /// The result of a "check now" run.
 @immutable
 class CheckNowResult {
   /// Creates a result. [failed] is true when the check could not run.
-  const CheckNowResult({this.newItems = 0, this.failed = false});
+  const CheckNowResult({
+    this.newItems = 0,
+    this.failed = false,
+    this.issue,
+    this.retryMinutes,
+    this.failedAccounts = 0,
+    this.queuedInBackground = false,
+  });
 
-  /// How many new items the check found.
+  /// How many new items the check saved.
   final int newItems;
 
   /// The check could not run (no session, offline, rate limited).
   final bool failed;
 
+  /// The reason for a friendly message, when there is one.
+  final CheckNowIssue? issue;
+
+  /// With [CheckNowIssue.rateLimited]: about how long to wait, in minutes.
+  final int? retryMinutes;
+
+  /// How many accounts could not be checked while the others were.
+  final int failedAccounts;
+
+  /// The check was handed to the background task (old behaviour).
+  final bool queuedInBackground;
+
   @override
   bool operator ==(Object other) =>
       other is CheckNowResult &&
       other.newItems == newItems &&
-      other.failed == failed;
+      other.failed == failed &&
+      other.issue == issue &&
+      other.retryMinutes == retryMinutes &&
+      other.failedAccounts == failedAccounts &&
+      other.queuedInBackground == queuedInBackground;
 
   @override
-  int get hashCode => Object.hash(newItems, failed);
+  int get hashCode => Object.hash(
+    newItems,
+    failed,
+    issue,
+    retryMinutes,
+    failedAccounts,
+    queuedInBackground,
+  );
 }
 
 /// Runs a check of all targets now (FR-21). T-017/T-021 wire the real

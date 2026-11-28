@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storize_app/app.dart';
 import 'package:storize_app/core/composition.dart';
 import 'package:storize_app/core/composition_production.dart';
+import 'package:storize_app/core/foreground_check_now.dart';
 import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/features/lock/lock_controller.dart';
 import 'package:storize_app/main.dart';
@@ -335,32 +336,15 @@ void main() {
       expect(bypassed.read(appLockTestBypassProvider), isTrue);
     });
 
-    test('Check now calls the real scheduler', () async {
+    test('Check now is the foreground action, not a queued task', () {
       final container = ProviderContainer(overrides: appOverrides(c()));
       addTearDown(container.dispose);
 
-      final result = await container.read(checkNowActionProvider).call();
-
-      expect(result.failed, isFalse);
-      expect(rig.scheduler.checkNowCalls, [
-        (scope: CheckScope.all, targetId: null),
-      ]);
-    });
-
-    test('Check now for one target passes its id to the scheduler', () async {
-      final container = ProviderContainer(overrides: appOverrides(c()));
-      addTearDown(container.dispose);
-
-      await container.read(checkNowActionProvider).call(targetId: 7);
-
-      expect(rig.scheduler.checkNowCalls, [
-        (scope: CheckScope.all, targetId: 7),
-      ]);
-    });
-
-    test('Check now reports failure when enqueueing fails', () async {
-      final action = SchedulerCheckNowAction(_ThrowingScheduler());
-      expect((await action.call()).failed, isTrue);
+      expect(
+        container.read(checkNowActionProvider),
+        isA<ForegroundCheckNowAction>(),
+      );
+      expect(rig.scheduler.checkNowCalls, isEmpty);
     });
   });
 

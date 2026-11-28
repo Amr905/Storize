@@ -1185,6 +1185,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debugCheckNowUnmetered => 'Check now (debug, no limit)';
 
   @override
+  String tgtCheckSaved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new items saved',
+      one: '1 new item saved',
+      zero: 'Nothing new',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tgtCheckPartial(int count, int failed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new items saved',
+      one: '1 new item saved',
+      zero: 'Nothing new saved',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed accounts couldn\'t be checked',
+      one: '1 account couldn\'t be checked',
+    );
+    return '$_temp0. $_temp1';
+  }
+
+  @override
+  String get tgtCheckBusy => 'A check is already running.';
+
+  @override
+  String tgtCheckRateLimited(int minutes) {
+    return 'Instagram limit reached. Try again in about $minutes min.';
+  }
+
+  @override
+  String get tgtCheckSession =>
+      'Your Instagram login needs attention. Log in again to check.';
+
+  @override
+  String get tgtCheckOffline =>
+      'No connection. Storize will check in the background.';
+
+  @override
   String get tgtCheckFailed => 'The check could not run.';
 
   @override

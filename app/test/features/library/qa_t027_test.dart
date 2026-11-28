@@ -722,7 +722,7 @@ void main() {
       await pullToRefresh(t);
       await t.pumpAndSettle();
       expect(
-        find.text("Couldn't check right now. Try again later."),
+        find.text('The check could not run.'),
         findsOneWidget,
       );
       expect(t.takeException(), isNull);
@@ -730,7 +730,7 @@ void main() {
       await t.pump(const Duration(seconds: 5));
       await pullToRefresh(t);
       await t.pumpAndSettle();
-      expect(find.textContaining('Check finished'), findsOneWidget);
+      expect(find.text('2 new items saved'), findsOneWidget);
       expect(rig.checkNow.calls, 2);
     });
 
