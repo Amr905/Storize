@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:storize_app/core/check_now_message.dart';
 import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
@@ -58,9 +59,8 @@ class TargetsPage extends ConsumerWidget {
           ),
           if (ref.watch(allowUnmeteredProvider))
             PopupMenuButton<String>(
-              onSelected: (_) => unawaited(
-                ref.read(schedulerProvider).checkNow(unmetered: true),
-              ),
+              onSelected: (_) =>
+                  unawaited(_checkNow(context, ref, unmetered: true)),
               itemBuilder: (context) => [
                 PopupMenuItem<String>(
                   value: 'unmetered',
@@ -128,21 +128,19 @@ class TargetsPage extends ConsumerWidget {
     );
   }
 
-  static Future<void> _checkNow(BuildContext context, WidgetRef ref) async {
+  static Future<void> _checkNow(
+    BuildContext context,
+    WidgetRef ref, {
+    bool unmetered = false,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final result = await ref
         .read(targetCheckRunningProvider.notifier)
-        .checkAll();
+        .checkAll(unmetered: unmetered);
     if (result == null || !context.mounted) return;
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          result.failed
-              ? l10n.tgtCheckFailed
-              : l10n.tgtCheckDone(result.newItems),
-        ),
-      ),
+      SnackBar(content: Text(checkNowMessage(l10n, result))),
     );
   }
 }

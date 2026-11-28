@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/core/providers.dart';
+import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_app/features/targets/target_list_row.dart';
 import 'package:storize_app/features/targets/targets_providers.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
@@ -113,7 +114,35 @@ void main() {
     rig.checkNow.gate!.complete();
     await t.pumpAndSettle();
     expect(find.text(l10n.statusChecking), findsNothing);
-    expect(find.text(l10n.tgtCheckDone(2)), findsOneWidget);
+    expect(find.text(l10n.tgtCheckSaved(2)), findsOneWidget);
+  });
+
+  group('result messages (T-061)', () {
+    for (final (name, result, text) in <(String, CheckNowResult, String)>[
+      ('nothing new', const CheckNowResult(), 'Nothing new'),
+      ('saved', const CheckNowResult(newItems: 3), '3 new items saved'),
+      (
+        'partial',
+        const CheckNowResult(newItems: 3, failedAccounts: 1),
+        "3 new items saved. 1 account couldn't be checked",
+      ),
+      (
+        'busy',
+        const CheckNowResult(issue: CheckNowIssue.busy, failed: true),
+        'A check is already running.',
+      ),
+    ]) {
+      testWidgets('Accounts: $name', (t) async {
+        final rig = TargetsRig()..checkNow.result = result;
+        await rig.addAccount();
+        await rig.addTarget('nour_k');
+        await pumpTargets(t, rig: rig);
+        l10n = await loc(t);
+        await t.tap(find.widgetWithText(TextButton, l10n.tgtCheckNow));
+        await t.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('AC2: swipe pauses, then resumes, the target', (t) async {
@@ -250,16 +279,20 @@ void main() {
     });
 
     testWidgets(
-      'dev: the menu item asks the scheduler for an unmetered check',
+      'dev: the menu item runs the unmetered foreground check',
       (
         t,
       ) async {
         final rig = TargetsRig();
+        final unmetered = FakeCheckNow();
         await rig.addAccount();
         await pumpTargets(
           t,
           rig: rig,
-          extra: [allowUnmeteredProvider.overrideWithValue(true)],
+          extra: [
+            allowUnmeteredProvider.overrideWithValue(true),
+            checkNowUnmeteredActionProvider.overrideWithValue(unmetered),
+          ],
         );
         l10n = await loc(t);
 
@@ -268,8 +301,9 @@ void main() {
         await t.tap(find.text(l10n.debugCheckNowUnmetered));
         await t.pumpAndSettle();
 
-        expect(rig.scheduler.unmeteredCheckNowCount, 1);
-        expect(rig.scheduler.checkNowCalls, hasLength(1));
+        expect(unmetered.calls, 1);
+        expect(rig.checkNow.calls, 0);
+        expect(find.text(l10n.tgtCheckSaved(2)), findsOneWidget);
       },
     );
   });

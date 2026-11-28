@@ -20,13 +20,26 @@ import 'package:storize_model/storize_model.dart';
 @immutable
 final class CheckRunResult {
   /// Creates the result.
-  const CheckRunResult({required this.run, required this.newContentIds});
+  const CheckRunResult({
+    required this.run,
+    required this.newContentIds,
+    this.failedTargets = 0,
+    this.retryAfter,
+  });
 
   /// The finished `check_run` row.
   final CheckRun run;
 
   /// IDs of the content rows this run stored, in storage order.
   final List<int> newContentIds;
+
+  /// How many targets could not be checked (network, schema or unknown
+  /// failures; the run went on with the others).
+  final int failedTargets;
+
+  /// How long Instagram asked to wait, when the run ended rate limited and
+  /// the governor knew.
+  final Duration? retryAfter;
 
   /// The outcome of the run.
   CheckResult get result => run.result ?? CheckResult.failed;
@@ -139,7 +152,12 @@ final class RunCheck {
         payload: {'targets': run.checked, 'failed': run.failed},
       );
     }
-    return CheckRunResult(run: stored, newContentIds: run.newIds);
+    return CheckRunResult(
+      run: stored,
+      newContentIds: run.newIds,
+      failedTargets: run.failed,
+      retryAfter: run.retryAfter,
+    );
   }
 
   Future<void> _event(
@@ -667,7 +685,9 @@ final class RunCheck {
         run.failed++;
         run.errorCode ??= 'network';
       case RateLimited(:final retryAfter):
-        run.end(CheckResult.rateLimited, 'rate_limited');
+        run
+          ..retryAfter = retryAfter
+          ..end(CheckResult.rateLimited, 'rate_limited');
         await _event(
           run,
           ActivityType.rateLimited,
@@ -739,6 +759,7 @@ final class _Run {
   ExtractionPolicy policy = ExtractionPolicy.directOnly;
   CheckResult? result;
   String? errorCode;
+  Duration? retryAfter;
   int checked = 0;
   int failed = 0;
   int calls = 0;

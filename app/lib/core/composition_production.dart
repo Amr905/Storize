@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/services.dart' show appFlavor;
 import 'package:flutter_riverpod/misc.dart';
+import 'package:storize_app/background/background_router.dart'
+    show checkLeaseFor;
 import 'package:storize_app/background/move_notifier.dart';
+import 'package:storize_app/core/check_lease.dart';
 import 'package:storize_app/core/composition.dart';
 import 'package:storize_app/core/discovery_secure_store.dart';
+import 'package:storize_app/core/foreground_check_now.dart';
 import 'package:storize_app/core/foreground_db_refresher.dart';
 import 'package:storize_app/core/gates.dart';
 import 'package:storize_app/core/providers.dart';
@@ -188,25 +192,25 @@ SetupOps productionSetupOps(StorizePlatformAndroid plugin) => PlatformSetupOps(
   },
 );
 
-/// "Check now" over the real scheduler: enqueues an expedited one-off task
-/// for every scope (FR-21). The result only says whether it was enqueued;
-/// the outcome shows in the Activity screen when the task has run.
-final class SchedulerCheckNowAction implements CheckNowAction {
-  /// Creates the action.
-  const SchedulerCheckNowAction(this._scheduler);
+/// The foreground "Check now" of [c] (T-061): the real `RunCheck` and the
+/// downloads, in this isolate, instead of only queueing a background task.
+/// The unmetered variant is the dev-only "no limit" check. Both share one
+/// lease holder, so they never run at the same time.
+ForegroundCheckNowAction foregroundCheckNowFor(
+  AppComposition c, {
+  bool unmetered = false,
+}) => ForegroundCheckNowAction(
+  runCheck: c.runCheck.call,
+  download: ({required policy, required onlyContentIds}) =>
+      c.downloadPending.run(policy: policy, onlyContentIds: onlyContentIds),
+  lease: _foregroundLeases[c] ??= checkLeaseFor(c),
+  scheduler: c.scheduler,
+  closeInPage: c.platform.closeInPage,
+  log: c.log,
+  unmetered: unmetered,
+);
 
-  final Scheduler _scheduler;
-
-  @override
-  Future<CheckNowResult> call({int? targetId}) async {
-    try {
-      await _scheduler.checkNow(targetId: targetId);
-      return const CheckNowResult();
-    } on Object {
-      return const CheckNowResult(failed: true);
-    }
-  }
-}
+final Expando<CheckLease> _foregroundLeases = Expando<CheckLease>();
 
 /// The provider overrides that connect the app to [c].
 ///
@@ -254,9 +258,11 @@ List<Override> appOverrides(AppComposition c) => [
   biometricAuthProvider.overrideWithValue(c.parts.biometric),
   if (c.parts.share case final share?)
     shareServiceProvider.overrideWithValue(share),
-  checkNowActionProvider.overrideWithValue(
-    SchedulerCheckNowAction(c.scheduler),
-  ),
+  checkNowActionProvider.overrideWithValue(foregroundCheckNowFor(c)),
+  if (c.parts.allowUnmetered)
+    checkNowUnmeteredActionProvider.overrideWithValue(
+      foregroundCheckNowFor(c, unmetered: true),
+    ),
   if (c.parts.fullPhotoReader case final read?)
     fullPhotoReaderProvider.overrideWithValue(read),
   appVersionProvider.overrideWithValue(c.parts.currentVersion),

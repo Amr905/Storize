@@ -1,4 +1,5 @@
 import 'package:storize_app/background/task_router.dart';
+import 'package:storize_app/core/check_lease.dart';
 import 'package:storize_app/core/composition.dart';
 import 'package:storize_domain/storize_domain.dart';
 import 'package:storize_model/storize_model.dart';
@@ -26,6 +27,7 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
   move: c.moveLibrary?.run,
   moveNotifier: c.parts.moveNotifier,
   moveScheduler: c.parts.moveScheduler,
+  checkLease: checkLeaseFor(c),
   log: c.log,
   notifier: c.parts.notifications,
   activeTargets: (scope, targetId) async {
@@ -75,3 +77,11 @@ Future<void> runUpdateCheck(AppComposition c) async {
     'update_check state=${state.runtimeType}',
   );
 }
+
+/// The check lease of [c]'s isolate (T-061). Foreground "Check now" and the
+/// background check tasks take it, so they never check at the same time.
+CheckLease checkLeaseFor(AppComposition c) => CheckLease(
+  leases: c.leases,
+  clock: c.clock,
+  holder: c.background ? 'bg-check' : 'ui-check',
+);

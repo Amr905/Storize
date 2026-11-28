@@ -114,6 +114,12 @@ final checkNowActionProvider = Provider<CheckNowAction>(
   (ref) => const StubCheckNowAction(),
 );
 
+/// The dev-only "Check now (debug, no limit)": the same foreground run under
+/// `runUnmetered`. A stub unless the composition wires it (dev flavor).
+final checkNowUnmeteredActionProvider = Provider<CheckNowAction>(
+  (ref) => const StubCheckNowAction(),
+);
+
 /// The [DeleteContent] use case, built from the repo and the ports.
 final deleteContentProvider = Provider<DeleteContent>(
   (ref) => DeleteContent(

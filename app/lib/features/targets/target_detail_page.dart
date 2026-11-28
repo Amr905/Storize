@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:storize_app/core/check_now_message.dart';
 import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/features/library/library_providers.dart';
 import 'package:storize_app/features/library/library_tile.dart';
@@ -427,13 +428,7 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
         .checkAll(targetId: widget.targetId);
     if (result == null || !mounted) return;
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          result.failed
-              ? l10n.tgtCheckFailed
-              : l10n.tgtCheckDone(result.newItems),
-        ),
-      ),
+      SnackBar(content: Text(checkNowMessage(l10n, result))),
     );
   }
 

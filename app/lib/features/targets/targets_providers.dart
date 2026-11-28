@@ -63,11 +63,19 @@ class TargetCheckController extends Notifier<bool> {
 
   /// Checks all active targets, or only [targetId] when given (S-09).
   /// Returns null when a run is already going.
-  Future<CheckNowResult?> checkAll({int? targetId}) async {
+  ///
+  /// [unmetered] is the dev-only "no limit" check (same foreground run).
+  Future<CheckNowResult?> checkAll({
+    int? targetId,
+    bool unmetered = false,
+  }) async {
     if (state) return null;
     state = true;
     try {
-      return await ref.read(checkNowActionProvider).call(targetId: targetId);
+      final action = ref.read(
+        unmetered ? checkNowUnmeteredActionProvider : checkNowActionProvider,
+      );
+      return await action.call(targetId: targetId);
     } finally {
       if (ref.mounted) state = false;
     }

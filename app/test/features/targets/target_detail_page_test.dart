@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
 import 'package:storize_app/ui/ui.dart';
 import 'package:storize_model/storize_model.dart';
@@ -159,6 +160,40 @@ void main() {
     });
   });
 
+  group('Check now messages (T-061)', () {
+    for (final (name, result, text) in <(String, CheckNowResult, String)>[
+      ('nothing new', const CheckNowResult(), 'Nothing new'),
+      (
+        'rate limited',
+        const CheckNowResult(
+          issue: CheckNowIssue.rateLimited,
+          retryMinutes: 5,
+          failed: true,
+        ),
+        'Instagram limit reached. Try again in about 5 min.',
+      ),
+      (
+        'partial',
+        const CheckNowResult(newItems: 1, failedAccounts: 1),
+        "1 new item saved. 1 account couldn't be checked",
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        final rig = DetailRig();
+        rig.checkNow.result = result;
+        await rig.addAccount();
+        final target = await rig.addTarget('nour_k');
+        await pumpDetail(tester, rig: rig, targetId: target.id);
+        final l10n = await _l10n(tester);
+        await tester.tap(
+          find.widgetWithText(OutlinedButton, l10n.tgtCheckNow),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+  });
+
   group('S-09 stats (AC3)', () {
     testWidgets('shows stories, posts and space separately', (tester) async {
       final rig = DetailRig();
@@ -200,7 +235,7 @@ void main() {
 
       expect(rig.checkNow.calls, 1);
       expect(rig.checkNow.targetIds, [target.id]);
-      expect(find.text(l10n.tgtCheckDone(2)), findsOneWidget);
+      expect(find.text(l10n.tgtCheckSaved(2)), findsOneWidget);
     });
 
     testWidgets('Check now is disabled without a usable session', (

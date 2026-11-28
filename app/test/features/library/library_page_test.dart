@@ -470,7 +470,46 @@ void main() {
 
       gate.complete(const CheckNowResult(newItems: 3));
       await t.pumpAndSettle();
-      expect(find.text('Check finished. 3 new items.'), findsOneWidget);
+      expect(find.text('3 new items saved'), findsOneWidget);
+    });
+
+    testWidgets('nothing new is said only after the result', (t) async {
+      final rig = LibraryRig();
+      await seedStandard(rig);
+      rig.checkNow.result = const CheckNowResult();
+      await pumpLibrary(t, rig, size: const Size(400, 800));
+      await pullToRefresh(t);
+      await t.pumpAndSettle();
+      expect(find.text('Nothing new'), findsOneWidget);
+    });
+
+    testWidgets('a running check shows the busy and partial texts', (t) async {
+      final rig = LibraryRig();
+      await seedStandard(rig);
+      rig.checkNow.result = const CheckNowResult(
+        newItems: 3,
+        failedAccounts: 1,
+      );
+      await pumpLibrary(t, rig, size: const Size(400, 800));
+      await pullToRefresh(t);
+      await t.pumpAndSettle();
+      expect(
+        find.text("3 new items saved. 1 account couldn't be checked"),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a held lease says a check is already running', (t) async {
+      final rig = LibraryRig();
+      await seedStandard(rig);
+      rig.checkNow.result = const CheckNowResult(
+        failed: true,
+        issue: CheckNowIssue.busy,
+      );
+      await pumpLibrary(t, rig, size: const Size(400, 800));
+      await pullToRefresh(t);
+      await t.pumpAndSettle();
+      expect(find.text('A check is already running.'), findsOneWidget);
     });
 
     testWidgets('a failed check says so', (t) async {
@@ -481,7 +520,7 @@ void main() {
       await pullToRefresh(t);
       await t.pumpAndSettle();
       expect(
-        find.text("Couldn't check right now. Try again later."),
+        find.text('The check could not run.'),
         findsOneWidget,
       );
     });

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:storize_app/core/check_now_message.dart';
 import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
@@ -243,11 +244,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     ref.listen(checkNowControllerProvider, (_, next) {
       final result = next.result;
       if (result == null) return;
-      _snack(
-        result.failed
-            ? l10n.libCheckFailed
-            : l10n.libCheckDone(result.newItems),
-      );
+      _snack(checkNowMessage(l10n, result));
       ref.read(checkNowControllerProvider.notifier).consume();
     });
 
