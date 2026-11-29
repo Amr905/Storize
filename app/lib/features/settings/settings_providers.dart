@@ -177,6 +177,11 @@ class SettingsActions {
   Future<void> setSummaryTime(SummaryTime time) =>
       _rescheduleSummary((s) => s.copyWith(summaryTime: time));
 
+  /// How fast requests to Instagram may go (T-063). Both governors pick it
+  /// up: the foreground live, background tasks at their start.
+  Future<void> setRequestPace(RequestPace pace) =>
+      _settings.update((s) => s.copyWith(requestPace: pace));
+
   /// Hide from phone gallery (FR-79): new downloads go to private storage
   /// (`on`) or back to the gallery. Files already saved stay where they are.
   /// Returns how many saved files are not yet where the setting now says

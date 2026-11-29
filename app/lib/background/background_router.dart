@@ -28,6 +28,15 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
   moveNotifier: c.parts.moveNotifier,
   moveScheduler: c.parts.moveScheduler,
   checkLease: checkLeaseFor(c),
+  carryOver: switch (c.parts.enqueuer) {
+    final CarryOverScheduler scheduler => scheduler,
+    _ => null,
+  },
+  carryOverBudgetDelay: () async {
+    final account = await c.accounts.getActive();
+    if (account == null) return TaskRouter.carryOverFloor;
+    return c.governor.timeUntilAffordable(account.id);
+  },
   log: c.log,
   notifier: c.parts.notifications,
   activeTargets: (scope, targetId) async {

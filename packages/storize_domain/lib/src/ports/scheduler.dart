@@ -45,3 +45,23 @@ abstract interface class DailySummaryScheduler {
     required Duration localOffset,
   });
 }
+
+/// Schedules the follow-up check that continues a run which stopped early
+/// (T-063: "continue from the latest unchecked").
+///
+/// Separate from [Scheduler] so the existing port does not change. The
+/// production implementation is `WorkmanagerScheduler`.
+// Kept as its own port: one method is enough here.
+// ignore: one_member_abstracts
+abstract interface class CarryOverScheduler {
+  /// Registers a one-off check of [scope] that starts after [delay]. It keeps
+  /// a carry-over that is already queued, so asking twice never queues two.
+  /// [slot] (1 or 2) names the registration: a carry-over run asks for the
+  /// other slot than its own, because a request under the name of the work
+  /// that is running now would be dropped by the keep policy.
+  Future<void> scheduleCarryOver({
+    required CheckScope scope,
+    required Duration delay,
+    int slot = 1,
+  });
+}

@@ -117,6 +117,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   : null,
               onTap: () => unawaited(_pickPostInterval(s)),
             ),
+            _ValueRow(
+              title: l10n.setRequestPace,
+              subtitle: l10n.setRequestPaceHint,
+              value: requestPaceLabel(l10n, s.requestPace),
+              onTap: () => unawaited(_pickRequestPace(s)),
+            ),
             SettingRow.toggle(
               title: l10n.setWifiOnly,
               subtitle: l10n.setWifiOnlyHint,
@@ -251,6 +257,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     if (picked == null || picked == s.postIntervalMin) return;
     await ref.read(settingsActionsProvider).setPostInterval(picked);
+  }
+
+  Future<void> _pickRequestPace(AppSettings s) async {
+    final picked = await showRequestPaceSheet(context, current: s.requestPace);
+    if (picked == null || picked == s.requestPace) return;
+    await ref.read(settingsActionsProvider).setRequestPace(picked);
   }
 
   Future<void> _pickNotifyMode(AppSettings s) async {

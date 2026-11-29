@@ -4114,6 +4114,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get lnkDone;
+
+  /// S-12 Checking row and sheet title: how fast Storize may send requests to Instagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Request pace'**
+  String get setRequestPace;
+
+  /// S-12 helper text under the Request pace row and in its sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster checks send more requests. If Instagram asks to slow down, Storize pauses automatically. Fast is safest on a dedicated account.'**
+  String get setRequestPaceHint;
+
+  /// Request pace option: the slowest, 60 requests an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle'**
+  String get setRequestPaceGentle;
+
+  /// Request pace option: 150 requests an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get setRequestPaceNormal;
+
+  /// Request pace option: the quickest, 300 requests an hour. The default.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get setRequestPaceFast;
 }
 
 class _AppLocalizationsDelegate

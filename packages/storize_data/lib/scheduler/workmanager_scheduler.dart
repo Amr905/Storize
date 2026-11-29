@@ -34,7 +34,8 @@ final class WorkmanagerScheduler
         Scheduler,
         DownloadEnqueuer,
         DailySummaryScheduler,
-        MoveScheduler {
+        MoveScheduler,
+        CarryOverScheduler {
   /// Creates the scheduler.
   // ignore: prefer_initializing_formals, a private field behind a public name.
   WorkmanagerScheduler(this._client, {DiagnosticLog? log}) : _log = log;
@@ -130,6 +131,20 @@ final class WorkmanagerScheduler
       );
     }
   }
+
+  @override
+  Future<void> scheduleCarryOver({
+    required CheckScope scope,
+    required Duration delay,
+    int slot = 1,
+  }) => _client.registerOneOff(
+    TaskNames.carryOverUnique(scope, slot),
+    TaskNames.forScope(scope),
+    constraints: _network(unmetered: false),
+    policy: ExistingWorkPolicy.keep,
+    inputData: {TaskNames.inputCarryOver: slot},
+    initialDelay: delay,
+  );
 
   @override
   Future<void> enqueueDownload({required bool wifiOnly}) =>

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:storize_app/background/background_dispatcher.dart';
 import 'package:storize_app/core/composition.dart';
 import 'package:storize_data/scheduler/scheduler.dart';
+import 'package:storize_domain/storize_domain.dart';
 import 'package:storize_model/storize_model.dart';
 
 import '../core/composition_rig.dart';
@@ -52,6 +53,18 @@ void main() {
       expect(rig.closed, 1);
     },
   );
+
+  test('T-063 the request pace is read at the start of a task', () async {
+    await rig.settings.update(
+      (s) => s.copyWith(requestPace: RequestPace.normal),
+    );
+    expect(rig.composition.governor.config.burst, 15);
+
+    await run(TaskNames.retention);
+
+    expect(rig.composition.governor.config.burst, 10);
+    expect(rig.composition.governor.config.callsPerHour, 150);
+  });
 
   test('gap detection runs at the start of a background task', () async {
     final started = await rig.composition.checkRuns.start(

@@ -2659,4 +2659,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lnkDone => 'Done';
+
+  @override
+  String get setRequestPace => 'Request pace';
+
+  @override
+  String get setRequestPaceHint =>
+      'Faster checks send more requests. If Instagram asks to slow down, Storize pauses automatically. Fast is safest on a dedicated account.';
+
+  @override
+  String get setRequestPaceGentle => 'Gentle';
+
+  @override
+  String get setRequestPaceNormal => 'Normal';
+
+  @override
+  String get setRequestPaceFast => 'Fast';
 }

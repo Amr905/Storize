@@ -40,6 +40,10 @@ typedef ActiveTargetCounter = Future<int> Function(
   int? targetId,
 );
 
+/// How long until the request budget could check at least five more targets
+/// (T-063), read from the governor when a run stops on its time budget.
+typedef CarryOverBudgetDelay = Future<Duration> Function();
+
 /// Runs [RunCheck] (the use case, or a fake in tests).
 typedef CheckRunner = Future<CheckRunResult> Function({
   required CheckScope scope,
@@ -118,6 +122,8 @@ final class TaskRouter {
     this._moveNotifier,
     this._moveScheduler,
     this._checkLease,
+    this._carryOver,
+    this._carryOverBudgetDelay,
     this.budget = const Duration(minutes: 9),
     this.startMargin = const Duration(seconds: 30),
   });
@@ -154,6 +160,19 @@ final class TaskRouter {
   final MoveNotifier? _moveNotifier;
   final MoveScheduler? _moveScheduler;
   final CheckLease? _checkLease;
+  final CarryOverScheduler? _carryOver;
+  final CarryOverBudgetDelay? _carryOverBudgetDelay;
+
+  /// The shortest wait before a carry-over run (T-063). It stops a run that
+  /// stops again at once from queueing the next one in a tight loop.
+  static const Duration carryOverFloor = Duration(minutes: 5);
+
+  /// Added to the end of an Instagram pause so the run does not start in the
+  /// last second of it.
+  static const Duration carryOverPauseSlack = Duration(minutes: 1);
+
+  /// The longest wait before a carry-over run.
+  static const Duration carryOverCeiling = Duration(hours: 24);
 
   /// The wait before the next `history` task while backfills run.
   static const Duration historyDelay = Duration(minutes: 1);
@@ -267,7 +286,67 @@ final class TaskRouter {
     final retry =
         checked.result == CheckResult.failed &&
         checked.run.errorCode == 'network';
+    await _scheduleCarryOver(scope, checked, input, targetId: targetId);
     return !retry;
+  }
+
+  /// "Continue from the latest unchecked" (T-063): when a check ended with
+  /// targets left, queue one follow-up check for the rest. `RunCheck` stamps
+  /// only finished targets, so the follow-up starts with the unchecked ones.
+  ///
+  /// - The time budget ended the run (`deadline`): the follow-up starts when
+  ///   the bucket holds enough for at least five more targets.
+  /// - Instagram paused the run (`rate_limited`): it starts when the pause
+  ///   ends.
+  ///
+  /// Always at least [carryOverFloor] away. The registration keeps a queued
+  /// one, and a follow-up from inside a carry-over run uses the other slot.
+  /// Never throws.
+  Future<void> _scheduleCarryOver(
+    CheckScope scope,
+    CheckRunResult checked,
+    Map<String, dynamic>? input, {
+    required int? targetId,
+  }) async {
+    final scheduler = _carryOver;
+    if (scheduler == null || targetId != null) return;
+    if (input?[inputManualUnmetered] == true) return;
+    final Duration wanted;
+    try {
+      if (checked.result == CheckResult.rateLimited) {
+        wanted =
+            (checked.retryAfter ?? const GovernorConfig().defaultRetryAfter) +
+            carryOverPauseSlack;
+      } else if (checked.result == CheckResult.partial &&
+          checked.run.errorCode == 'deadline') {
+        wanted =
+            await (_carryOverBudgetDelay?.call() ??
+                Future.value(carryOverFloor));
+      } else {
+        return;
+      }
+      final delay = wanted < carryOverFloor
+          ? carryOverFloor
+          : (wanted > carryOverCeiling ? carryOverCeiling : wanted);
+      final own = input?[TaskNames.inputCarryOver];
+      final slot = own == 1 ? 2 : 1;
+      await scheduler.scheduleCarryOver(scope: scope, delay: delay, slot: slot);
+      final reason = checked.result == CheckResult.rateLimited
+          ? 'pause'
+          : 'budget';
+      _log?.log(
+        LogLevel.info,
+        'background',
+        'carry_over scope=${scope.name} in_min=${delay.inMinutes} '
+            'reason=$reason',
+      );
+    } on Object catch (error) {
+      _log?.log(
+        LogLevel.warn,
+        'background',
+        'carry_over_failed type=${error.runtimeType}',
+      );
+    }
   }
 
   /// Looks up the pending targets. Never throws: a failure here must not

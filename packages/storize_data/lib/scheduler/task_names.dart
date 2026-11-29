@@ -73,6 +73,14 @@ abstract final class TaskNames {
     ),
   };
 
+  /// Input-data key of a carry-over check (T-063): the slot (1 or 2) it was
+  /// registered under, so a follow-up from inside it uses the other slot.
+  static const String inputCarryOver = 'carryOver';
+
+  /// The unique name of a carry-over check of [scope] in [slot] (1 or 2).
+  static String carryOverUnique(CheckScope scope, [int slot = 1]) =>
+      'carry-over-${scope.name}${slot == 1 ? '' : '-$slot'}';
+
   /// The unique name of a one-off manual check (`check-now-{scope}-{target?}`).
   static String checkNowUnique(CheckScope scope, int? targetId) =>
       'check-now-${scope.name}${targetId == null ? '' : '-$targetId'}';

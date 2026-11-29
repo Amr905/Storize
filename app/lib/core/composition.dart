@@ -288,7 +288,11 @@ final class AppComposition {
       leases: leases,
       clock: clock,
       holder: holderId,
-      config: parts.governorConfig,
+      // The request pace (T-063): Fast until the stored setting is read.
+      config: GovernorConfig.forPace(
+        RequestPace.defaultPace,
+        base: parts.governorConfig,
+      ),
       allowUnmetered: parts.allowUnmetered,
       log: (message) => log.log(
         message.startsWith('unmetered') ? LogLevel.info : LogLevel.debug,
@@ -794,6 +798,14 @@ final class AppComposition {
         })
         .listen((_) {});
     _subscriptions.add(sub);
+    // T-063: the foreground governor follows the request pace live.
+    _subscriptions.add(
+      settings
+          .watch()
+          .map((s) => s.requestPace)
+          .distinct()
+          .listen(_setPace, onError: (Object _) {}),
+    );
     // FR-78: keep the daily summary run registered, also after a force-stop
     // or an app update (the first value is applied at start-up).
     _subscriptions.add(
@@ -825,6 +837,28 @@ final class AppComposition {
   }
 
   final List<StreamSubscription<void>> _subscriptions = [];
+
+  /// Reads the request pace and gives the governor the matching numbers
+  /// (T-063). A background task calls it once at its start; a failed read
+  /// keeps the config in use.
+  Future<void> applyRequestPace() async {
+    try {
+      _setPace((await settings.get()).requestPace);
+    } on Object catch (error) {
+      log.log(
+        LogLevel.warn,
+        'governor',
+        'pace_read_failed type=${error.runtimeType}',
+      );
+    }
+  }
+
+  void _setPace(RequestPace pace) {
+    governor.updateConfig(
+      GovernorConfig.forPace(pace, base: parts.governorConfig),
+    );
+    log.log(LogLevel.info, 'governor', 'pace=${pace.name}');
+  }
 
   /// Stops the schedule subscription and closes the parts (database, HTTP
   /// client). Safe to call twice.

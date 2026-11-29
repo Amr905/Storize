@@ -43,6 +43,7 @@ void main() {
         'notificationMode': 'storize.notificationMode',
         'summaryTime': 'storize.summaryTime',
         'hideFromGallery': 'storize.hideFromGallery',
+        'requestPace': 'storize.requestPace',
       });
     });
   });

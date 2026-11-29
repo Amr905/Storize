@@ -2186,5 +2186,15 @@
   "lnkOpen": "Open",
   "@lnkOpen": {"description": "Link preview: opens the saved item in the viewer."},
   "lnkDone": "Done",
-  "@lnkDone": {"description": "Link preview: closes the sheet."}
+  "@lnkDone": {"description": "Link preview: closes the sheet."},
+  "setRequestPace": "Request pace",
+  "@setRequestPace": {"description": "S-12 Checking row and sheet title: how fast Storize may send requests to Instagram."},
+  "setRequestPaceHint": "Faster checks send more requests. If Instagram asks to slow down, Storize pauses automatically. Fast is safest on a dedicated account.",
+  "@setRequestPaceHint": {"description": "S-12 helper text under the Request pace row and in its sheet."},
+  "setRequestPaceGentle": "Gentle",
+  "@setRequestPaceGentle": {"description": "Request pace option: the slowest, 60 requests an hour."},
+  "setRequestPaceNormal": "Normal",
+  "@setRequestPaceNormal": {"description": "Request pace option: 150 requests an hour."},
+  "setRequestPaceFast": "Fast",
+  "@setRequestPaceFast": {"description": "Request pace option: the quickest, 300 requests an hour. The default."}
 }

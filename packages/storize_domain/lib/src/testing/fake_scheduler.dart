@@ -3,7 +3,8 @@ import 'package:storize_domain/src/ports/scheduler.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// A [Scheduler] that records its calls and runs nothing.
-final class FakeScheduler implements Scheduler, DailySummaryScheduler {
+final class FakeScheduler
+    implements Scheduler, DailySummaryScheduler, CarryOverScheduler {
   /// The daily-summary calls (the same record a [FakeDailySummaryScheduler]
   /// keeps).
   final FakeDailySummaryScheduler summary = FakeDailySummaryScheduler();
@@ -20,6 +21,19 @@ final class FakeScheduler implements Scheduler, DailySummaryScheduler {
     nowUtc: nowUtc,
     localOffset: localOffset,
   );
+
+  /// Every `scheduleCarryOver` call, in order.
+  final List<({CheckScope scope, Duration delay, int slot})> carryOverCalls =
+      [];
+
+  @override
+  Future<void> scheduleCarryOver({
+    required CheckScope scope,
+    required Duration delay,
+    int slot = 1,
+  }) async {
+    carryOverCalls.add((scope: scope, delay: delay, slot: slot));
+  }
 
   final List<({int storyMin, int postMin, bool wifiOnly})> _applyCalls = [];
   final List<({CheckScope scope, int? targetId})> _checkNowCalls = [];

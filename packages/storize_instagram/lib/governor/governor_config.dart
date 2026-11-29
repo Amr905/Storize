@@ -1,3 +1,7 @@
+import 'dart:math';
+
+import 'package:storize_domain/storize_domain.dart' show RequestPace;
+
 /// What a call costs in the token bucket (ADR-9).
 ///
 /// CDN media downloads are deliberately **not** governed: they are plain
@@ -53,6 +57,19 @@ final class GovernorConfig {
        assert(burst > 0, 'burst must be positive'),
        assert(apiCost > 0, 'apiCost must be positive'),
        assert(pageLoadCost > 0, 'pageLoadCost must be positive');
+
+  /// The config for a user-chosen [pace] (T-063): the sustained rate and the
+  /// burst come from the pace and the interactive reserve scales with the
+  /// burst. Every other value is taken from [base] (the ADR-9 defaults when
+  /// omitted).
+  factory GovernorConfig.forPace(
+    RequestPace pace, {
+    GovernorConfig base = const GovernorConfig(),
+  }) => base.copyWith(
+    callsPerHour: pace.callsPerHour,
+    burst: pace.burst,
+    interactiveReserve: reserveFor(pace.burst),
+  );
 
   /// Sustained rate: tokens refilled per hour, continuously (default 60).
   final int callsPerHour;
@@ -111,6 +128,35 @@ final class GovernorConfig {
   /// background call waits until the bucket holds its own weight plus this
   /// many tokens (cut so that it never exceeds the burst).
   final int interactiveReserve;
+
+  /// The interactive reserve for a bucket of [burst] tokens: 3, or 20 % of the
+  /// burst rounded up when that is more.
+  static int reserveFor(int burst) => max(3, (burst * 0.2).ceil());
+
+  /// A copy with the given values replaced.
+  GovernorConfig copyWith({
+    int? callsPerHour,
+    int? burst,
+    int? interactiveReserve,
+  }) => GovernorConfig(
+    callsPerHour: callsPerHour ?? this.callsPerHour,
+    burst: burst ?? this.burst,
+    apiCost: apiCost,
+    pageLoadCost: pageLoadCost,
+    jitterMin: jitterMin,
+    jitterMax: jitterMax,
+    leaseTtl: leaseTtl,
+    acquireTimeout: acquireTimeout,
+    leasePollInitial: leasePollInitial,
+    leasePollMax: leasePollMax,
+    defaultRetryAfter: defaultRetryAfter,
+    maxPause: maxPause,
+    firstMultiplier: firstMultiplier,
+    repeatMultiplier: repeatMultiplier,
+    multiplierDuration: multiplierDuration,
+    repeatWindow: repeatWindow,
+    interactiveReserve: interactiveReserve ?? this.interactiveReserve,
+  );
 
   /// The token weight of [cost].
   int weightOf(RequestCost cost) => switch (cost) {

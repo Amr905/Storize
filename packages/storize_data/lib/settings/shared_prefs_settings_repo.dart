@@ -63,6 +63,10 @@ abstract final class SettingsKeys {
   /// Save new downloads to private storage (bool, FR-79).
   static const String hideFromGallery = 'storize.hideFromGallery';
 
+  /// The request pace: `gentle`, `normal` or `fast` (string, T-063). Absent
+  /// means fast.
+  static const String requestPace = 'storize.requestPace';
+
   /// The key of every [AppSettings] field, keyed by the field name.
   static const Map<String, String> byField = {
     'storyIntervalMin': storyIntervalMin,
@@ -81,6 +85,7 @@ abstract final class SettingsKeys {
     'notificationMode': notificationMode,
     'summaryTime': summaryTime,
     'hideFromGallery': hideFromGallery,
+    'requestPace': requestPace,
   };
 }
 
@@ -225,6 +230,7 @@ final class SharedPrefsSettingsRepo implements SettingsRepo {
         stored[SettingsKeys.hideFromGallery],
         defaults.hideFromGallery,
       ),
+      requestPace: _requestPace(stored[SettingsKeys.requestPace]),
     );
   }
 
@@ -296,6 +302,9 @@ final class SharedPrefsSettingsRepo implements SettingsRepo {
     if (from.hideFromGallery != to.hideFromGallery) {
       await _prefs.setBool(SettingsKeys.hideFromGallery, to.hideFromGallery);
     }
+    if (from.requestPace != to.requestPace) {
+      await _prefs.setString(SettingsKeys.requestPace, to.requestPace.name);
+    }
   }
 
   Future<void> _setOrRemoveInt(String key, int? value) =>
@@ -339,6 +348,15 @@ NotificationMode _notificationMode(Object? raw) {
     if (raw == mode.name) return mode;
   }
   return NotificationMode.perItem;
+}
+
+/// The stored request pace, or [RequestPace.defaultPace] (fast) when absent
+/// or unknown. Installs from before T-063 have no key and so get fast.
+RequestPace _requestPace(Object? raw) {
+  for (final pace in RequestPace.values) {
+    if (raw == pace.name) return pace;
+  }
+  return RequestPace.defaultPace;
 }
 
 /// The stored summary time, or 21:00 when absent or outside the day.
