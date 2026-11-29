@@ -582,3 +582,14 @@ The spike is the biggest schedule risk, so it starts first, in parallel with the
 2. In-page query `PolarisPostRootQuery` on both allowlists; `ContentLinkSource`-style port `LinkedContentSource` (post by shortcode, highlight with owner); `shortcode__web_info` mapper; stories via `resolveUser` + `fetchStories`.
 3. `SaveFromLink` use case (lookup, duplicates, save through `SavePreviewItems`); logs hold kind and outcome only.
 4. UI: Save from link screen (clipboard prefill), Link preview sheet, Library and Accounts entries, Android share target (plugin channel `storize/share_in`). Tests and goldens (light, dark).
+
+## v0.6 (user-approved 2026-11-30) — built one at a time
+- **T-064** Best quality always (FR-81) — Haiku · todo
+- **T-065** Story expiry safety net (FR-82) — Sonnet · todo
+- **T-066** Smarter checking (FR-83) — Sonnet + QA (Instagram traffic) · todo
+- **T-067** Profile history (FR-84) — Sonnet · todo
+- **T-068** Storage tools (FR-85) — Sonnet + QA (deletion) · todo
+- **T-069** Backup and restore (FR-86) — Sonnet + QA (secrets) · todo
+- **T-070** Story player and calendar (FR-87) — Haiku/Sonnet UI · todo
+- **T-071** More than one Instagram login (FR-88) — Sonnet + QA (secrets, Instagram, concurrency) · todo
+
