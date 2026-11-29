@@ -88,6 +88,14 @@ final class DirectExtractor {
         return _rememberResult(r);
       });
 
+  /// Looks up a user by id only (T-072: the id came from the profile page).
+  /// Same result shape as [resolveUser].
+  Future<Result<RemoteUser>> resolveUserById(String userId) =>
+      _op('resolveUser', (call) async {
+        if (userId.isEmpty) return const Err(TargetNotFound());
+        return _rememberResult(await transport.userById(userId, call));
+      });
+
   /// Reloads a user by id to detect a rename (IG-3 purpose). If the id lookup
   /// finds nothing (or fails in an unknown way), [lastUsername] is tried; the
   /// answer counts only if it has the same id.
@@ -449,10 +457,7 @@ final class DirectExtractor {
     if (r is Err<(UserProfile, RemoteContent)?>) return Err(r.failure);
     final found = (r as Ok<(UserProfile, RemoteContent)?>).value;
     if (found == null) return const Err(TargetNotFound());
-    await _cacheUsername(
-      found.$1.user.remoteUserId,
-      found.$1.user.username,
-    );
+    await _cacheUsername(found.$1.user.remoteUserId, found.$1.user.username);
     return Ok(LinkedItems(user: found.$1.user, items: [found.$2]));
   }
 

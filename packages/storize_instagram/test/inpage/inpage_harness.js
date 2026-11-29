@@ -28,14 +28,14 @@ function make(opts) {
       if (lazy[ids[0]] !== undefined) { modules[ids[0]] = lazy[ids[0]]; cb(lazy[ids[0]]); }
     };
   }
-  const doc = { cookie: opts.cookie === undefined ? 'csrftoken=ZZcsrf; ds_user_id=900001; other=1' : opts.cookie };
+  const doc = { scripts: opts.scripts || [], body: opts.body === undefined ? null : { innerText: opts.body }, cookie: opts.cookie === undefined ? 'csrftoken=ZZcsrf; ds_user_id=900001; other=1' : opts.cookie };
   const fakeFetch = async (url, init) => {
     calls.push({ url, method: init.method, credentials: init.credentials, headers: init.headers, body: init.body.toString() });
     if (opts.fetchThrows) throw new Error('boom');
     return { status: opts.status || 200, text: async () => opts.reply === undefined ? '{"data":{"ok":1}}' : opts.reply };
   };
   const fn = new Function('window', 'document', 'fetch', 'URLSearchParams', 'setTimeout', 'clearTimeout',
-    source + '\nreturn {ready: __storizeReady, query: __storizeQuery};');
+    source + '\nreturn {ready: __storizeReady, query: __storizeQuery, profileId: __storizeProfileId};');
   const api = fn(win, doc, fakeFetch, URLSearchParams, setTimeout, clearTimeout);
   return { api, calls, lazyRequested };
 }
@@ -82,5 +82,17 @@ function make(opts) {
   out.no_require = await make({ noRequire: true }).api.query('PolarisProfilePostsQuery', '{}');
   out.no_tokens = await make({ modules: { LSD: null } }).api.query('PolarisProfilePostsQuery', '{}');
   out.no_cookies = await make({ cookie: 'x=1' }).api.query('PolarisProfilePostsQuery', '{}');
+  const sc = (t) => ({ textContent: t });
+  out.pid_profile_id = make({ scripts: [sc('x'), sc('a{"profile_id":"1234567890"}b')] }).api.profileId();
+  out.pid_page_id = make({ scripts: [sc('{"page_id":"profilePage_777"}')] }).api.profileId();
+  out.pid_prefers_profile_id = make({ scripts: [sc('"page_id":"profilePage_5"'), sc('"profile_id":"6"')] }).api.profileId();
+  out.pid_non_digits = make({ scripts: [sc('"profile_id":"12abc"'), sc('"profile_id":"1\\"+alert(1)"')] }).api.profileId();
+  out.pid_too_long = make({ scripts: [sc('"profile_id":"' + '1'.repeat(26) + '"')] }).api.profileId();
+  out.pid_missing = make({ scripts: [sc('nothing here')], body: 'Welcome' }).api.profileId();
+  out.pid_no_scripts = make({}).api.profileId();
+  out.pid_not_available = make({ scripts: [sc('x')], body: "Sorry, this page isn't available." }).api.profileId();
+  out.pid_query_allowed = await make({ modules: {
+    PolarisProfilePageContentQuery_instagramRelayOperation: '444',
+    'PolarisProfilePageContentQuery.graphql': { params: {} } } }).api.query('PolarisProfilePageContentQuery', '{"id":"1"}');
   console.log(JSON.stringify(out));
 })();

@@ -28,6 +28,14 @@ HealthResult healthResultOf(HealthTarget target) {
   if (target.status == TargetStatus.pendingLookup) {
     return const HealthResult(HealthResultKind.waiting);
   }
+  // The look-up gave up on this account (T-072).
+  if (target.status == TargetStatus.error &&
+      target.lastCode == LookupFailures.gaveUpCode) {
+    return const HealthResult(
+      HealthResultKind.failed,
+      code: LookupFailures.gaveUpCode,
+    );
+  }
   return switch (target.lastOutcome) {
     TargetCheckOutcome.ok => const HealthResult(HealthResultKind.ok),
     TargetCheckOutcome.nothingNew => const HealthResult(
@@ -51,6 +59,7 @@ String healthReasonText(AppLocalizations l10n, String? code) => switch (code) {
   'session' => l10n.hltReasonSession,
   'restricted' => l10n.statusRestricted,
   'rate_limited' => l10n.errorRateLimitedTitle,
+  LookupFailures.gaveUpCode => l10n.hltReasonLookupFailed,
   _ => l10n.errorUnknownTitle,
 };
 

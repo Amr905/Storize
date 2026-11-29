@@ -174,6 +174,7 @@ Future<GoRouter> pumpDetail(
   Brightness brightness = Brightness.light,
   Size size = const Size(400, 900),
   bool settle = true,
+  List<Override> extra = const [],
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -201,7 +202,7 @@ Future<GoRouter> pumpDetail(
   addTearDown(router.dispose);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: rig.overrides,
+      overrides: [...rig.overrides, ...extra],
       child: MaterialApp.router(
         debugShowCheckedModeBanner: false,
         routerConfig: router,

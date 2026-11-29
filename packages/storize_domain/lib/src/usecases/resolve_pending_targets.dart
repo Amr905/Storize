@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:storize_domain/src/entities/target.dart';
 import 'package:storize_domain/src/exceptions.dart';
 import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
@@ -37,6 +38,7 @@ final class ResolvePendingResult {
     this.merged = 0,
     this.unavailable = 0,
     this.notVisible = 0,
+    this.gaveUp = 0,
     this.remaining = 0,
     this.stop = ResolveStop.none,
   });
@@ -52,6 +54,9 @@ final class ResolvePendingResult {
 
   /// Targets whose account cannot be seen.
   final int notVisible;
+
+  /// Targets the lookup gave up on in this run (T-072, visible error).
+  final int gaveUp;
 
   /// Targets still pending after the run.
   final int remaining;
@@ -84,8 +89,34 @@ final class ResolvePendingTargets {
   final Clock _clock;
 
   /// Resolves the pending targets until [deadline], if given.
-  Future<ResolvePendingResult> run({DateTime? deadline}) async {
-    final ids = await _pendingIds();
+  Future<ResolvePendingResult> run({DateTime? deadline}) async =>
+      _resolve(await _pendingIds(), deadline);
+
+  /// "Try again" on a target the lookup gave up on (T-072): clears the failed
+  /// attempts and looks the account up now. Meant for a user-initiated,
+  /// foreground call. Does nothing for a target that is neither pending nor
+  /// in the lookup-failed state.
+  Future<ResolvePendingResult> retry(int id) async {
+    final t = await _targets.getById(id);
+    if (t == null ||
+        (t.status != TargetStatus.pendingLookup &&
+            !LookupFailures.isGaveUp(t))) {
+      return const ResolvePendingResult();
+    }
+    await _targets.update(
+      t.copyWith(
+        status: TargetStatus.pendingLookup,
+        statusReason: null,
+        lastCheckCode: null,
+      ),
+    );
+    return _resolve([id], null);
+  }
+
+  Future<ResolvePendingResult> _resolve(
+    List<int> ids,
+    DateTime? deadline,
+  ) async {
     if (ids.isEmpty) return const ResolvePendingResult();
     final account = await _accounts.getActive();
     if (account == null || account.status != AccountStatus.active) {
@@ -99,6 +130,7 @@ final class ResolvePendingTargets {
     var merged = 0;
     var unavailable = 0;
     var notVisible = 0;
+    var gaveUp = 0;
     var stop = ResolveStop.none;
     for (final id in ids) {
       if (deadline != null && !_clock.now().isBefore(deadline)) {
@@ -140,6 +172,7 @@ final class ResolvePendingTargets {
               stop = ResolveStop.session;
             case SchemaChanged() || UnknownFailure():
               stop = ResolveStop.other;
+              if (await _countFailure(id, failure)) gaveUp++;
           }
       }
       if (stop != ResolveStop.none) break;
@@ -149,6 +182,7 @@ final class ResolvePendingTargets {
       merged: merged,
       unavailable: unavailable,
       notVisible: notVisible,
+      gaveUp: gaveUp,
       remaining: (await _pendingIds()).length,
       stop: stop,
     );
@@ -169,8 +203,40 @@ final class ResolvePendingTargets {
   Future<bool> _finish(int id, TargetStatus status, String reason) async {
     final t = await _targets.getById(id);
     if (t == null || t.status != TargetStatus.pendingLookup) return false;
-    await _targets.update(t.copyWith(status: status, statusReason: reason));
+    await _targets.update(
+      t.copyWith(status: status, statusReason: reason, lastCheckCode: null),
+    );
     return true;
+  }
+
+  /// Counts one SchemaChanged/Unknown failure of a pending target (T-072).
+  /// After [LookupFailures.maxAttempts] failures spread over at least
+  /// [LookupFailures.minSpan] the target gets the visible lookup-failed state
+  /// (status error). Returns true when it did.
+  Future<bool> _countFailure(int id, Failure failure) async {
+    final t = await _targets.getById(id);
+    if (t == null || t.status != TargetStatus.pendingLookup) return false;
+    final now = _clock.now();
+    final before = LookupFailures.read(t);
+    final count = (before?.count ?? 0) + 1;
+    final first = before?.first ?? now;
+    if (count >= LookupFailures.maxAttempts &&
+        now.difference(first) >= LookupFailures.minSpan) {
+      await _targets.update(
+        t.copyWith(
+          status: TargetStatus.error,
+          statusReason: failure is SchemaChanged
+              ? LookupFailures.reasonSchema
+              : LookupFailures.reasonUnknown,
+          lastCheckCode: LookupFailures.gaveUpCode,
+        ),
+      );
+      return true;
+    }
+    await _targets.update(
+      t.copyWith(lastCheckCode: LookupFailures.encode(count, first)),
+    );
+    return false;
   }
 
   Future<_Applied> _apply(int id, RemoteUser user) async {
@@ -197,6 +263,7 @@ final class ResolvePendingTargets {
       displayName: user.displayName ?? t.displayName,
       isPrivate: user.isPrivate,
       status: hidden ? TargetStatus.notVisible : TargetStatus.active,
+      lastCheckCode: null,
       statusReason: hidden
           ? (user.blockedByViewer ? 'blocked' : 'private')
           : null,
@@ -222,3 +289,45 @@ final class ResolvePendingTargets {
 }
 
 enum _Applied { active, notVisible, merged, gone }
+
+/// The failed lookup attempts of a pending target (T-072), kept in the
+/// existing `lastCheckCode` column (a pending target is never checked, so the
+/// column is free): `lookup:<count>:<first failure, ms since epoch>`. The
+/// final state is status `error` with `lastCheckCode == gaveUpCode`.
+abstract final class LookupFailures {
+  /// Failures needed before the lookup gives up.
+  static const int maxAttempts = 5;
+
+  /// The least time between the first and the last of those failures.
+  static const Duration minSpan = Duration(hours: 6);
+
+  /// `lastCheckCode` of a target the lookup gave up on.
+  static const String gaveUpCode = 'lookup_failed';
+
+  /// `statusReason` when Instagram's reply had an unexpected shape.
+  static const String reasonSchema = 'schema_changed';
+
+  /// `statusReason` for any other failure.
+  static const String reasonUnknown = 'unknown';
+
+  /// Whether the lookup gave up on [t] (it shows "Couldn't look up").
+  static bool isGaveUp(Target t) =>
+      t.status == TargetStatus.error && t.lastCheckCode == gaveUpCode;
+
+  /// The stored attempts of [t], or null.
+  static ({int count, DateTime first})? read(Target t) {
+    final parts = t.lastCheckCode?.split(':');
+    if (parts == null || parts.length != 3 || parts[0] != 'lookup') return null;
+    final count = int.tryParse(parts[1]);
+    final ms = int.tryParse(parts[2]);
+    if (count == null || ms == null || count < 0) return null;
+    return (
+      count: count,
+      first: DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true),
+    );
+  }
+
+  /// The stored form of [count] failures since [first].
+  static String encode(int count, DateTime first) =>
+      'lookup:$count:${first.millisecondsSinceEpoch}';
+}

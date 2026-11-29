@@ -35,6 +35,7 @@ final class RunnerSession implements PageSession, InPageScriptRunner {
   final StreamController<PageEvent> controller = StreamController<PageEvent>();
   final List<Uri> loads = [];
   final List<String> queries = [];
+  int profileIdCalls = 0;
   bool cleared = false;
   bool disposed = false;
 
@@ -54,6 +55,10 @@ final class RunnerSession implements PageSession, InPageScriptRunner {
   ) async {
     if (functionBody.endsWith('return __storizeReady();')) {
       return driver.ready(this);
+    }
+    if (functionBody.endsWith('return __storizeProfileId();')) {
+      profileIdCalls++;
+      return driver.profileId(loads.last);
     }
     final name = arguments['name']! as String;
     queries.add(name);
@@ -90,6 +95,9 @@ final class RunnerDriver implements PageDriver {
   /// What the page does after `load`: by default it finishes loading.
   void Function(RunnerSession s, Uri url) onLoad = (s, url) =>
       s.controller.add(const LoadStopEvent());
+
+  /// What `__storizeProfileId` answers for the page just loaded.
+  Object? Function(Uri url) profileId = (url) => {'id': '9001'};
 
   Object? ready(RunnerSession s) => {'ready': isReady, 'modules': 2};
 

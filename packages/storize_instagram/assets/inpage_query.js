@@ -20,6 +20,8 @@ var QUERY_ALLOWLIST = {
   PolarisProfileStoryHighlightsTrayContentQuery: 1,
   // T-060 (FR-80): one post or reel by shortcode (read only).
   PolarisPostRootQuery: 1,
+  // T-072: the profile header by user id (works for an account with no posts).
+  PolarisProfilePageContentQuery: 1,
 };
 
 var LAZY_TIMEOUT_MS = 5000;
@@ -191,4 +193,30 @@ async function __storizeQuery(name, varsJson) {
     };
   }
   return {status: response.status, json: json};
+}
+
+// T-072: the user id of the profile page that is open, read from the page's
+// inline scripts (`"profile_id":"<digits>"`, else `"page_id":"profilePage_
+// <digits>"`). No network. Returns ONLY digits, validated `^\d{1,25}$`:
+//   {id: '<digits>'}        found
+//   {error: 'not_found'}    the page says "Sorry, this page isn't available"
+//   {error: 'missing'}      no id in the scripts
+var __STORIZE_ID_RE = /^\d{1,25}$/;
+
+function __storizeProfileId() {
+  var scripts = document.scripts || [];
+  var patterns = [/"profile_id":"(\d{1,25})"/, /"page_id":"profilePage_(\d{1,25})"/];
+  for (var p = 0; p < patterns.length; p++) {
+    for (var i = 0; i < scripts.length; i++) {
+      var text = scripts[i] && scripts[i].textContent;
+      if (typeof text !== 'string') continue;
+      var m = patterns[p].exec(text);
+      if (m && __STORIZE_ID_RE.test(m[1])) return {id: m[1]};
+    }
+  }
+  var body = (document.body && document.body.innerText) || '';
+  if (/Sorry, this page isn.t available/i.test(body)) {
+    return {error: 'not_found'};
+  }
+  return {error: 'missing'};
 }

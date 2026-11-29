@@ -76,24 +76,28 @@ class InPageOps implements ExtractionOps, HistoryOps {
         failure.where != 'providers';
     if (client.takeUnavailable()) return _unavailable;
     if (!(noPosts || shape) || !pageUsernameShape.hasMatch(clean)) return r;
-    // No posts (or an unreadable reply): the profile page, same session.
-    final p = await client.loadProfile(clean);
-    switch (p) {
+    // No posts, a private account or an unreadable reply (T-072): read the
+    // user id from the profile page (one page load, same session), then ask
+    // for the profile header by id.
+    final id = await client.lookupProfileId(clean);
+    if (client.takeUnavailable()) return _unavailable;
+    switch (id) {
       case Err(:final failure):
         return Err(failure);
       case Ok(:final value):
-        if (value.user.username.toLowerCase() != clean.toLowerCase()) {
-          return const Err(UnknownFailure(null, 'username_mismatch'));
+        final byId = await extractor.resolveUserById(value);
+        if (client.takeUnavailable()) return _unavailable;
+        if (byId case Ok(value: final user)) {
+          if (user.username.toLowerCase() != clean.toLowerCase()) {
+            return const Err(UnknownFailure(null, 'username_mismatch'));
+          }
+          try {
+            await usernames?.remember(user.remoteUserId, user.username);
+          } on Object {
+            // Only an optimisation.
+          }
         }
-        try {
-          await usernames?.remember(
-            value.user.remoteUserId,
-            value.user.username,
-          );
-        } on Object {
-          // Only an optimisation.
-        }
-        return Ok(value.user);
+        return byId;
     }
   });
 
