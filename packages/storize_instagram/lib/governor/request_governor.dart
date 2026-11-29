@@ -72,17 +72,19 @@ class RequestGovernor {
     required this._leases,
     required this._clock,
     required this._holder,
-    this._config = const GovernorConfig(),
+    GovernorConfig config = const GovernorConfig(),
     this._delay = _realDelay,
     Random? random,
     this._log,
     this.allowUnmetered = false,
-  }) : _random = random ?? Random();
+    // A private field behind a public name.
+  }) : _config = config, // ignore: prefer_initializing_formals
+       _random = random ?? Random();
 
   final GovernorLeaseRepo _leases;
   final Clock _clock;
   final String _holder;
-  final GovernorConfig _config;
+  GovernorConfig _config;
   final Delay _delay;
   final Random _random;
   final GovernorLog? _log;
@@ -95,6 +97,36 @@ class RequestGovernor {
 
   /// The config in use.
   GovernorConfig get config => _config;
+
+  /// Replaces the config (T-063: the request pace changed). Calls already
+  /// waiting use the new numbers at their next look. The stored bucket needs
+  /// no rewrite: every read and write goes through `_refill`, which cuts the
+  /// tokens to the new `burst`, so a smaller burst takes effect at once.
+  // ignore: use_setters_to_change_properties, a named action, not a property.
+  void updateConfig(GovernorConfig config) => _config = config;
+
+  /// How long until a background run could check at least [minCalls] more
+  /// targets of [accountId]: the rest of an active pause, or the time the
+  /// bucket needs to hold [minCalls] calls of [cost] plus the interactive
+  /// reserve (cut to the burst). Zero when it is possible right now. Used to
+  /// time the carry-over run (T-063).
+  Future<Duration> timeUntilAffordable(
+    int accountId, {
+    int minCalls = 5,
+    RequestCost cost = RequestCost.api,
+  }) async {
+    final bucket = await _snapshot(accountId);
+    final now = _clock.now();
+    final until = bucket.backoffUntil;
+    final pause = until != null && now.isBefore(until)
+        ? until.difference(now)
+        : Duration.zero;
+    final need = min(
+      _config.burst,
+      _config.weightOf(cost) * minCalls + _config.interactiveReserve,
+    );
+    return _maxDuration(pause, _tokenWait(bucket, need));
+  }
 
   /// Runs [call] when the budget, the jitter, the pause and the lease allow.
   ///

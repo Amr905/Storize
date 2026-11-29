@@ -67,6 +67,33 @@ final class SummaryTime {
       'SummaryTime($hour:${minute.toString().padLeft(2, '0')})';
 }
 
+/// How fast Storize may send requests to Instagram (T-063).
+///
+/// The numbers feed the request governor: [callsPerHour] is the sustained
+/// refill rate of the token bucket and [burst] its capacity.
+enum RequestPace {
+  /// 60 requests an hour, bursts of 6 (the original ADR-9 numbers).
+  gentle(callsPerHour: 60, burst: 6),
+
+  /// 150 requests an hour, bursts of 10.
+  normal(callsPerHour: 150, burst: 10),
+
+  /// 300 requests an hour, bursts of 15. The default (user choice,
+  /// 2026-11-29).
+  fast(callsPerHour: 300, burst: 15);
+
+  const RequestPace({required this.callsPerHour, required this.burst});
+
+  /// Sustained requests per hour.
+  final int callsPerHour;
+
+  /// Largest burst of requests.
+  final int burst;
+
+  /// The pace used when nothing is stored.
+  static const RequestPace defaultPace = fast;
+}
+
 /// The user settings (TECH_SPEC §3 "Settings", stored in shared_preferences).
 @immutable
 final class AppSettings {
@@ -88,6 +115,7 @@ final class AppSettings {
     this.notificationMode = NotificationMode.perItem,
     this.summaryTime = SummaryTime.defaultTime,
     this.hideFromGallery = false,
+    this.requestPace = RequestPace.defaultPace,
   });
 
   /// Allowed story check intervals in minutes (BR-5).
@@ -156,6 +184,9 @@ final class AppSettings {
   /// moves them.
   final bool hideFromGallery;
 
+  /// How fast requests to Instagram may go (T-063). Default [RequestPace.fast].
+  final RequestPace requestPace;
+
   /// The rule violations of these settings, one message each. Empty when the
   /// settings are valid. `SettingsRepo` implementations reject invalid
   /// settings with these messages.
@@ -190,6 +221,7 @@ final class AppSettings {
     NotificationMode? notificationMode,
     SummaryTime? summaryTime,
     bool? hideFromGallery,
+    RequestPace? requestPace,
   }) => AppSettings(
     storyIntervalMin: storyIntervalMin ?? this.storyIntervalMin,
     postIntervalMin: postIntervalMin ?? this.postIntervalMin,
@@ -213,6 +245,7 @@ final class AppSettings {
     notificationMode: notificationMode ?? this.notificationMode,
     summaryTime: summaryTime ?? this.summaryTime,
     hideFromGallery: hideFromGallery ?? this.hideFromGallery,
+    requestPace: requestPace ?? this.requestPace,
   );
 
   @override
@@ -234,7 +267,8 @@ final class AppSettings {
           other.themeMode == themeMode &&
           other.notificationMode == notificationMode &&
           other.summaryTime == summaryTime &&
-          other.hideFromGallery == hideFromGallery);
+          other.hideFromGallery == hideFromGallery &&
+          other.requestPace == requestPace);
 
   @override
   int get hashCode => Object.hash(
@@ -254,6 +288,7 @@ final class AppSettings {
     notificationMode,
     summaryTime,
     hideFromGallery,
+    requestPace,
   );
 
   @override

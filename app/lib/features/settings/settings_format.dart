@@ -31,6 +31,14 @@ String notifyModeLabel(AppLocalizations l10n, NotificationMode mode) =>
       NotificationMode.off => l10n.setNotifyModeOff,
     };
 
+/// The request pace as shown on S-12.
+String requestPaceLabel(AppLocalizations l10n, RequestPace pace) =>
+    switch (pace) {
+      RequestPace.gentle => l10n.setRequestPaceGentle,
+      RequestPace.normal => l10n.setRequestPaceNormal,
+      RequestPace.fast => l10n.setRequestPaceFast,
+    };
+
 /// Parses the "After N days" field. Returns null unless the text is a whole
 /// number from 1 to [retentionMaxDays].
 int? parseRetentionDays(String text) {

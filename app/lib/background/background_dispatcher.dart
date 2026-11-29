@@ -84,6 +84,8 @@ Future<bool> runBackgroundTask(
     final c = await build(diagnostics);
     try {
       await c.start();
+      // T-063: the request pace is read once, at the start of the task.
+      await c.applyRequestPace();
       return await routerFor(c).route(task, input);
     } finally {
       await c.dispose();

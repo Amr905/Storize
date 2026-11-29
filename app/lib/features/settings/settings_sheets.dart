@@ -145,6 +145,78 @@ class _NotifyModeSheet extends StatelessWidget {
   }
 }
 
+/// Opens the "Request pace" sheet (T-063). Resolves to the chosen pace, or
+/// null when the sheet is dismissed.
+Future<RequestPace?> showRequestPaceSheet(
+  BuildContext context, {
+  required RequestPace current,
+}) => showModalBottomSheet<RequestPace>(
+  context: context,
+  showDragHandle: true,
+  builder: (_) => _RequestPaceSheet(current: current),
+);
+
+class _RequestPaceSheet extends StatelessWidget {
+  const _RequestPaceSheet({required this.current});
+
+  final RequestPace current;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                StorizeSpacing.s16,
+                0,
+                StorizeSpacing.s16,
+                StorizeSpacing.s8,
+              ),
+              child: Text(
+                l10n.setRequestPace,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            RadioGroup<RequestPace>(
+              groupValue: current,
+              onChanged: (value) => Navigator.of(context).pop(value),
+              child: Column(
+                children: [
+                  for (final pace in RequestPace.values)
+                    RadioListTile<RequestPace>(
+                      value: pace,
+                      title: Text(requestPaceLabel(l10n, pace)),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                StorizeSpacing.s16,
+                StorizeSpacing.s4,
+                StorizeSpacing.s16,
+                StorizeSpacing.s16,
+              ),
+              child: Text(
+                l10n.setRequestPaceHint,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The "Keep downloads" sheet: Forever, or After N days (1 to 3650). Saving
 /// N days first shows the confirmation with the preview (FR-54).
 class RetentionSheet extends ConsumerStatefulWidget {
