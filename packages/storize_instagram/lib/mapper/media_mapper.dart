@@ -240,8 +240,8 @@ final class MediaMapper {
       );
     }
     final video = _bestVideo(item['video_versions']);
+    final manifest = item['video_dash_manifest'].stringOrNull;
     if (video == null) {
-      final manifest = item['video_dash_manifest'].stringOrNull;
       if (manifest != null && manifest.isNotEmpty) {
         return const _Slide(null, unsupported: true);
       }
@@ -258,6 +258,14 @@ final class MediaMapper {
         cover?.height ??
         0;
     final seconds = item['video_duration'].numOrNull;
+    // A DASH representation taller than the progressive pick is kept only as
+    // a flag: Storize does not mux DASH (FR-81).
+    // Only a height the progressive rendition (or original_height) reports is
+    // compared; the cover's height is a guess, so it does not count.
+    final knownHeight = video.heightOrNull ?? item['original_height'].intOrNull;
+    final dashHeight = manifest == null ? null : _dashMaxHeight(manifest);
+    final higher =
+        dashHeight != null && knownHeight != null && dashHeight > knownHeight;
     return _Slide(
       RemoteMedia(
         index: index,
@@ -269,22 +277,41 @@ final class MediaMapper {
             ? null
             : Duration(milliseconds: (seconds * 1000).round()),
         thumbnailUrl: thumb?.url,
+        higherQualityAvailable: higher,
       ),
     );
   }
 
-  /// Largest `width * height`; the first one wins a tie. Entries without a
-  /// URL or size are skipped.
+  /// The tallest `Representation` height in a DASH manifest, or null when
+  /// none is readable. A regex on purpose: the manifest is only inspected,
+  /// never parsed as a document, and any odd shape gives null.
+  static int? _dashMaxHeight(String manifest) {
+    int? max;
+    for (final tag in _representationTag.allMatches(manifest)) {
+      final h = _heightAttr.firstMatch(tag.group(0)!)?.group(1);
+      final value = h == null ? null : int.tryParse(h);
+      if (value != null && (max == null || value > max)) max = value;
+    }
+    return max;
+  }
+
+  static final RegExp _representationTag = RegExp(r'<Representation\b[^>]*>');
+  static final RegExp _heightAttr = RegExp(r'''\bheight=["'](\d{1,6})["']''');
+
+  /// Largest `width * height`; the first one wins a tie. An entry without
+  /// a size counts as area 0, so it is still picked when it is the only
+  /// one. Entries without a URL are skipped.
   _Candidate? _bestImage(Node candidates) {
     _Candidate? best;
     for (final c in candidates.listOrEmpty) {
       final url = c['url'].value;
-      final w = c['width'].intOrNull;
-      final h = c['height'].intOrNull;
-      if (url is! String || url.isEmpty || w == null || h == null) continue;
-      if (best == null || w * h > best.area) {
-        best = _Candidate(url, w, h);
-      }
+      if (url is! String || url.isEmpty) continue;
+      final candidate = _Candidate(
+        url,
+        c['width'].intOrNull,
+        c['height'].intOrNull,
+      );
+      if (best == null || candidate.area > best.area) best = candidate;
     }
     return best;
   }
@@ -313,10 +340,11 @@ final class MediaMapper {
     return enough ?? widest;
   }
 
-  /// Progressive MP4 only (`video_versions`). With sizes: the largest area,
-  /// the first wins a tie. Without sizes (story versions): the first entry,
-  /// which is the order Instagram lists them in. How `type` 101/102/103 maps
-  /// to quality is unverified (INSTAGRAM_EXTRACTION.md).
+  /// Progressive MP4 only (`video_versions`). Largest area first; on a tie
+  /// (including entries with no size) the higher `bandwidth`, then the
+  /// higher `type` (101/102/103 rank renditions; the mapping to exact quality
+  /// is unverified, INSTAGRAM_EXTRACTION.md). Still tied: the first entry
+  /// wins. Entries without a URL are skipped.
   _Candidate? _bestVideo(Node versions) {
     _Candidate? best;
     for (final v in versions.listOrEmpty) {
@@ -326,23 +354,45 @@ final class MediaMapper {
         url,
         v['width'].intOrNull,
         v['height'].intOrNull,
+        bandwidth: v['bandwidth'].intOrNull,
+        type: v['type'].intOrNull,
       );
-      if (best == null || candidate.area > best.area) best = candidate;
+      if (best == null || _beatsVideo(candidate, best)) best = candidate;
     }
     return best;
+  }
+
+  /// Whether [a] is a better video rendition than [b]: area, then bandwidth,
+  /// then type. An absent bandwidth or type ranks as 0.
+  static bool _beatsVideo(_Candidate a, _Candidate b) {
+    if (a.area != b.area) return a.area > b.area;
+    final bandwidth = (a.bandwidth ?? 0).compareTo(b.bandwidth ?? 0);
+    if (bandwidth != 0) return bandwidth > 0;
+    return (a.type ?? 0) > (b.type ?? 0);
   }
 }
 
 enum _Kind { photo, video, carousel }
 
 final class _Candidate {
-  const _Candidate(this.url, int? width, int? height)
-    : _width = width,
-      _height = height;
+  const _Candidate(
+    this.url,
+    int? width,
+    int? height, {
+    this.bandwidth,
+    this.type,
+  }) : _width = width,
+       _height = height;
 
   final String url;
   final int? _width;
   final int? _height;
+
+  /// Video only: the rendition bitrate, when Instagram sends it.
+  final int? bandwidth;
+
+  /// Video only: the rendition type (101/102/103), when Instagram sends it.
+  final int? type;
 
   int get width => _width ?? 0;
   int get height => _height ?? 0;
