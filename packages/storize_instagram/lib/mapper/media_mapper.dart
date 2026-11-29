@@ -221,7 +221,9 @@ final class MediaMapper {
   /// post, or a carousel child).
   _Slide _slide(Node item, int index) {
     final isVideo = item['media_type'].integer == 2;
-    final cover = _bestImage(item['image_versions2']['candidates']);
+    final candidates = item['image_versions2']['candidates'];
+    final cover = _bestImage(candidates);
+    final thumb = _thumbnailImage(candidates);
     if (!isVideo) {
       if (cover == null) {
         throw SchemaException(item['image_versions2']['candidates'].path);
@@ -233,6 +235,7 @@ final class MediaMapper {
           url: cover.url,
           width: cover.width,
           height: cover.height,
+          thumbnailUrl: thumb?.url,
         ),
       );
     }
@@ -265,6 +268,7 @@ final class MediaMapper {
         duration: seconds == null
             ? null
             : Duration(milliseconds: (seconds * 1000).round()),
+        thumbnailUrl: thumb?.url,
       ),
     );
   }
@@ -283,6 +287,30 @@ final class MediaMapper {
       }
     }
     return best;
+  }
+
+  /// The width the display thumbnail should have at least.
+  static const int _thumbMinWidth = 320;
+
+  /// The smallest candidate that is at least [_thumbMinWidth] wide (about 320
+  /// to 480 px on Instagram's usual ladder); when every candidate is smaller,
+  /// the widest one. Entries without a URL or width are skipped; the first
+  /// wins a tie.
+  _Candidate? _thumbnailImage(Node candidates) {
+    _Candidate? enough;
+    _Candidate? widest;
+    for (final c in candidates.listOrEmpty) {
+      final url = c['url'].value;
+      final w = c['width'].intOrNull;
+      final h = c['height'].intOrNull;
+      if (url is! String || url.isEmpty || w == null || h == null) continue;
+      final candidate = _Candidate(url, w, h);
+      if (w >= _thumbMinWidth) {
+        if (enough == null || w < enough.width) enough = candidate;
+      }
+      if (widest == null || w > widest.width) widest = candidate;
+    }
+    return enough ?? widest;
   }
 
   /// Progressive MP4 only (`video_versions`). With sizes: the largest area,

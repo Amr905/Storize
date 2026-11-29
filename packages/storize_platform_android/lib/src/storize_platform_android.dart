@@ -227,6 +227,25 @@ class StorizePlatformAndroid {
     return bytes;
   }
 
+  /// A WEBP thumbnail of a photo, decoded with sub-sampling and scaled so the
+  /// longer side is at most [maxSize]. Pass exactly one of [uri] or [path].
+  Future<Uint8List> imageThumbnail({
+    String? uri,
+    String? path,
+    int maxSize = 360,
+  }) async {
+    if ((uri == null) == (path == null)) {
+      throw ArgumentError('Pass exactly one of uri or path');
+    }
+    final bytes = await _call<Uint8List>(_media, 'imageThumbnail', {
+      'uri': ?uri,
+      'path': ?path,
+      'maxSize': maxSize,
+    });
+    if (bytes == null) throw _bad('imageThumbnail', bytes);
+    return bytes;
+  }
+
   /// Whether the app is exempt from battery optimization.
   Future<bool> isIgnoringBatteryOptimizations() async => _requireBool(
     'isIgnoringBatteryOptimizations',

@@ -59,6 +59,7 @@ final class CompositionParts {
     this.setupOps,
     this.findExisting,
     this.fullPhotoReader,
+    this.thumbnailMaker,
     this.share,
     this.moveState,
     this.moveScheduler,
@@ -86,6 +87,9 @@ final class CompositionParts {
 
   /// The private `.part` and thumbnail cache.
   final MediaCache cache;
+
+  /// Makes thumbnails of saved files (T-062). Null: no thumbnails are made.
+  final ThumbnailMaker? thumbnailMaker;
 
   /// Free space.
   final StorageInfo storage;
@@ -249,6 +253,7 @@ final class AppComposition {
     required this.activity,
     required this.checkRuns,
     required this.leases,
+    this.thumbnails,
     this.discoveryRefresher,
     this.moveLibrary,
   });
@@ -406,6 +411,18 @@ final class AppComposition {
       settings: parts.settings,
       clock: clock,
     );
+    final maker = parts.thumbnailMaker;
+    final thumbnails = maker == null
+        ? null
+        : ThumbnailService(
+            maker: maker,
+            cache: parts.cache,
+            content: content,
+            gallery: parts.gallery,
+            // Plain CDN GET like the media; not an Instagram API call.
+            platform: platform,
+            log: log,
+          );
     final downloadPending = DownloadPending(
       content: content,
       targets: targets,
@@ -416,6 +433,7 @@ final class AppComposition {
       storage: parts.storage,
       clock: clock,
       leases: leases,
+      thumbnails: thumbnails,
       holder: '$holderId-dl',
       displayName: displayNameFor,
       relativeDir: relativeDirFor,
@@ -448,6 +466,7 @@ final class AppComposition {
       activity: activity,
       checkRuns: checkRuns,
       leases: leases,
+      thumbnails: thumbnails,
       discoveryRefresher: discoveryRefresher,
       moveLibrary: moveState == null
           ? null
@@ -563,6 +582,9 @@ final class AppComposition {
   /// Downloads pending media.
   final DownloadPending downloadPending;
 
+  /// Makes and backfills thumbnails; null when no maker is wired.
+  final ThumbnailService? thumbnails;
+
   /// Loads the profile preview (FR-74).
   final PreviewProfile previewProfile;
 
@@ -626,7 +648,14 @@ final class AppComposition {
   /// 3. Removes thumbnails that belong to no media file. Skipped when the
   ///    library cannot be read, so a failed read never deletes thumbnails.
   /// 4. Gap detection (EC-10, EC-11).
-  Future<StartReport> start() async {
+  /// 5. Thumbnail backfill (T-062): about [thumbnailBatch] rows without a
+  ///    thumbnail per start, oldest first, from the saved file. In the
+  ///    foreground it waits [thumbnailDelay] first, so it never competes with
+  ///    the first frames.
+  Future<StartReport> start({
+    Duration thumbnailDelay = const Duration(seconds: 2),
+    int thumbnailBatch = 30,
+  }) async {
     var crash = false;
     var parts0 = 0;
     var thumbs = 0;
@@ -690,6 +719,16 @@ final class AppComposition {
     }, 0);
 
     gap = await _step('gap_detection', () => detectGaps(clock.now()), null);
+
+    final service = thumbnails;
+    if (service != null) {
+      await _step('thumbnail_backfill', () async {
+        if (!background && thumbnailDelay > Duration.zero) {
+          await Future<void>.delayed(thumbnailDelay);
+        }
+        return service.backfill(limit: thumbnailBatch);
+      }, 0);
+    }
 
     return StartReport(
       crashReported: crash,

@@ -53,6 +53,7 @@ final class CompositionRig {
     MediaCache Function(FakeMediaCache inner)? wrapCache,
     bool closeDbOnDispose = true,
     DiscoveryStore? discoveryStore,
+    this.thumbnailMaker,
   }) : clock = FakeClock(now ?? t0) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = StorizeDatabase.forTesting(NativeDatabase.memory());
@@ -63,7 +64,8 @@ final class CompositionRig {
       settings: settings,
       sessions: sessions,
       discoveryStore: discoveryStore,
-      gallery: FakeGalleryStore(cache: cache),
+      gallery: gallery,
+      thumbnailMaker: thumbnailMaker,
       cache: wrapCache?.call(cache) ?? cache,
       storage: FakeStorageInfo(),
       igHttp: network,
@@ -93,6 +95,10 @@ final class CompositionRig {
   final FakeSettingsRepo settings = FakeSettingsRepo();
   final FakeSessionStore sessions = FakeSessionStore();
   final FakeMediaCache cache = FakeMediaCache();
+  late final FakeGalleryStore gallery = FakeGalleryStore(cache: cache);
+
+  /// The thumbnail maker of the composition, or null (none wired).
+  final ThumbnailMaker? thumbnailMaker;
   final NoNetwork network = NoNetwork();
   final FakeDiagnosticLog log = FakeDiagnosticLog();
   final FakeScheduler scheduler = FakeScheduler();
@@ -112,7 +118,16 @@ final class CompositionRig {
     MediaFileStatus status = MediaFileStatus.done,
     String remoteId = 'r1',
     String remoteUserId = '100',
+    bool withFile = false,
   }) async {
+    final saved = withFile
+        ? await gallery.save(
+            sourcePath: 'none',
+            relativeDir: 'Pictures/Storize/u',
+            displayName: '$remoteId.jpg',
+            mime: 'image/jpeg',
+          )
+        : null;
     final t = await composition.targets.insert(
       Target(
         id: Target.unsavedId,
@@ -142,6 +157,7 @@ final class CompositionRig {
           mediaType: MediaType.photo,
           sourceUrl: 'https://example.invalid/m',
           status: status,
+          contentUri: saved?.uri,
         ),
       ],
     );

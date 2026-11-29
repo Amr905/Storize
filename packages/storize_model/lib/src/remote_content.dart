@@ -13,6 +13,7 @@ final class RemoteMedia {
     required this.width,
     required this.height,
     this.duration,
+    this.thumbnailUrl,
   });
 
   /// The slide index: 0 for stories and single posts.
@@ -33,6 +34,11 @@ final class RemoteMedia {
   /// Video length, or null for photos.
   final Duration? duration;
 
+  /// A small display rendition (about 320 to 480 px wide) of the photo, or the
+  /// cover frame of the video. Null when Instagram sent none. Signed like
+  /// [url]: it is redacted in [toString] and never persisted or logged.
+  final String? thumbnailUrl;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -42,10 +48,12 @@ final class RemoteMedia {
           other.url == url &&
           other.width == width &&
           other.height == height &&
-          other.duration == duration);
+          other.duration == duration &&
+          other.thumbnailUrl == thumbnailUrl);
 
   @override
-  int get hashCode => Object.hash(index, type, url, width, height, duration);
+  int get hashCode =>
+      Object.hash(index, type, url, width, height, duration, thumbnailUrl);
 
   @override
   String toString() =>
@@ -108,6 +116,10 @@ final class RemoteContent {
 
   /// The media files, in slide order.
   final List<RemoteMedia> slides;
+
+  /// The thumbnail URL of the first slide (the cover of a carousel), or null.
+  /// Signed: never log it.
+  String? get thumbnailUrl => slides.isEmpty ? null : slides.first.thumbnailUrl;
 
   /// Extra data such as link stickers, mentions and location.
   final Map<String, Object?> extras;

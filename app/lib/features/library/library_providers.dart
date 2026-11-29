@@ -241,13 +241,8 @@ final libraryThumbBuilderProvider = Provider<LibraryThumbBuilder>(
         gaplessPlayback: true,
         filterQuality: FilterQuality.low,
         excludeFromSemantics: true,
-        errorBuilder: (context, _, _) => ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: Icon(
-            Icons.broken_image_rounded,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
+        // A deleted or unreadable thumbnail looks like "none yet".
+        errorBuilder: (context, _, _) => const ThumbPlaceholder(),
       ),
 );
 

@@ -9,6 +9,7 @@ import 'package:storize_app/features/lock/lock_controller.dart';
 import 'package:storize_app/main.dart';
 import 'package:storize_app/startup_error.dart';
 import 'package:storize_domain/storize_domain.dart';
+import 'package:storize_domain/testing.dart';
 import 'package:storize_model/storize_model.dart';
 
 import 'composition_rig.dart';
@@ -177,6 +178,72 @@ void main() {
         expect(messages, isNot(contains('secret')));
       },
     );
+  });
+
+  group('thumbnail backfill (T-062)', () {
+    test('start fills thumbnails of saved rows and keeps them', () async {
+      final maker = FakeThumbnailMaker();
+      final r = CompositionRig(thumbnailMaker: maker);
+      addTearDown(r.dispose);
+      final (contentId, _) = await r.addMedia(withFile: true);
+
+      await r.composition.start(thumbnailDelay: Duration.zero);
+
+      final file = (await r.composition.content.getById(contentId))!
+          .media
+          .single;
+      expect(file.thumbPath, isNotNull);
+      expect(r.cache.thumbnailBytes(file.id), isNotNull);
+      // A second start does nothing more and keeps the thumbnail.
+      await r.composition.start(thumbnailDelay: Duration.zero);
+      expect(maker.savedFileCalls, hasLength(1));
+      expect(r.cache.thumbnailBytes(file.id), isNotNull);
+    });
+
+    test('batches: only the batch size is made per start', () async {
+      final maker = FakeThumbnailMaker();
+      final r = CompositionRig(thumbnailMaker: maker);
+      addTearDown(r.dispose);
+      for (var i = 0; i < 3; i++) {
+        await r.addMedia(
+          withFile: true,
+          remoteId: 'r$i',
+          remoteUserId: '${100 + i}',
+        );
+      }
+      await r.composition.start(
+        thumbnailDelay: Duration.zero,
+        thumbnailBatch: 2,
+      );
+      expect(maker.savedFileCalls, hasLength(2));
+      await r.composition.start(
+        thumbnailDelay: Duration.zero,
+        thumbnailBatch: 2,
+      );
+      expect(maker.savedFileCalls, hasLength(3));
+    });
+
+    test('a failing maker does not break start-up', () async {
+      final maker = FakeThumbnailMaker()..throwAll = true;
+      final r = CompositionRig(thumbnailMaker: maker);
+      addTearDown(r.dispose);
+      await r.addMedia(withFile: true);
+      final report = await r.composition.start(thumbnailDelay: Duration.zero);
+      expect(report.partSweepSkipped, isFalse);
+      for (final e in r.log.entries) {
+        expect(e.message, isNot(contains('content://')));
+        expect(e.message, isNot(contains('http')));
+      }
+    });
+
+    test('without a maker nothing is made', () async {
+      final (id, _) = await rig.addMedia(withFile: true);
+      await c().start(thumbnailDelay: Duration.zero);
+      expect(
+        (await c().content.getById(id))!.media.single.thumbPath,
+        isNull,
+      );
+    });
   });
 
   group('crash report', () {
