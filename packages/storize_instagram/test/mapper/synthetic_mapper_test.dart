@@ -93,9 +93,9 @@ void main() {
       expect(slide.duration, const Duration(milliseconds: 7500));
     });
 
-    test('AC3 video without sizes: first version, original size', () {
+    test('AC3 video without sizes: higher type (102) wins, original size', () {
       final slide = byId['ZZFAKE_story_nosize']!.slides.single;
-      expect(slide.url, endsWith('_101.mp4'));
+      expect(slide.url, endsWith('_102.mp4'));
       expect([slide.width, slide.height], [480, 854]);
     });
 
@@ -249,24 +249,28 @@ void main() {
       expect(_where(r), 'response.image_versions2.candidates');
     });
 
-    test('photo whose candidates lack sizes counts as no candidates', () {
-      final r = guardMapping(
-        () => _media.post(
-          nodeOf(
-            _post(
-              override: {
-                'image_versions2': {
-                  'candidates': [
-                    {'url': 'u'},
-                  ],
+    test(
+      'photo whose only candidate lacks sizes is still mapped (FR-81, area 0)',
+      () {
+        final r = guardMapping(
+          () => _media.post(
+            nodeOf(
+              _post(
+                override: {
+                  'image_versions2': {
+                    'candidates': [
+                      {'url': 'u'},
+                    ],
+                  },
                 },
-              },
+              ),
             ),
           ),
-        ),
-      );
-      expect(_where(r), 'response.image_versions2.candidates');
-    });
+        );
+        expect(_where(r), isNull);
+        expect(r.failureOrNull, isNull);
+      },
+    );
 
     test('video with neither versions nor a manifest', () {
       final r = guardMapping(
