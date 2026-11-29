@@ -62,6 +62,7 @@ final class CompositionParts {
     this.thumbnailMaker,
     this.share,
     this.moveState,
+    this.expiryAlerts,
     this.moveScheduler,
     this.moveNotifier,
     this.clock = const SystemClock(),
@@ -148,6 +149,9 @@ final class CompositionParts {
   /// Where the progress of moving the saved files lives (FR-79). Null in
   /// tests that do not move files: the move use case is then absent.
   final MoveStateStore? moveState;
+
+  /// Where the FR-82 expiry alerts are remembered. Null: no expiry watch.
+  final ExpiryAlertStore? expiryAlerts;
 
   /// Starts and stops the background move task (FR-79). Null in tests.
   final MoveScheduler? moveScheduler;
@@ -256,6 +260,7 @@ final class AppComposition {
     this.thumbnails,
     this.discoveryRefresher,
     this.moveLibrary,
+    this.expiryWatch,
   });
 
   /// Wires everything from [parts].
@@ -444,6 +449,7 @@ final class AppComposition {
           : StorageTarget.gallery,
     );
     final moveState = parts.moveState;
+    final expiryAlerts = parts.expiryAlerts;
     final savePreviewItems = SavePreviewItems(
       targets: targets,
       content: content,
@@ -468,6 +474,16 @@ final class AppComposition {
       leases: leases,
       thumbnails: thumbnails,
       discoveryRefresher: discoveryRefresher,
+      expiryWatch: expiryAlerts == null
+          ? null
+          : ExpiryWatch(
+              content: content,
+              targets: targets,
+              settings: parts.settings,
+              store: expiryAlerts,
+              clock: clock,
+              log: log,
+            ),
       moveLibrary: moveState == null
           ? null
           : MoveLibrary(
@@ -578,6 +594,10 @@ final class AppComposition {
   /// Moves the saved files between the gallery and private storage (FR-79).
   /// Null when [CompositionParts.moveState] is null.
   final MoveLibrary? moveLibrary;
+
+  /// The FR-82 expiry watch. Null when [CompositionParts.expiryAlerts] is
+  /// null.
+  final ExpiryWatch? expiryWatch;
 
   /// Downloads pending media.
   final DownloadPending downloadPending;

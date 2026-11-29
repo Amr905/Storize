@@ -55,6 +55,15 @@ final class _RecordingNotifier implements TaskNotifier {
     if (throws) throw StateError('notifier');
   }
 
+  final List<List<ExpiryAlert>> expiring = [];
+
+  @override
+  Future<void> expiringStories(List<ExpiryAlert> alerts) async {
+    calls.add('expiring');
+    expiring.add(alerts);
+    if (throws) throw StateError('notifier');
+  }
+
   @override
   Future<void> sessionChanged(AccountStatus status) async {
     calls.add('session');

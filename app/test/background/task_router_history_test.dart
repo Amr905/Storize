@@ -40,6 +40,9 @@ final class _Recorder implements TaskNotifier {
       sessions.add(status);
 
   @override
+  Future<void> expiringStories(List<ExpiryAlert> alerts) async {}
+
+  @override
   Future<void> storageFull() async {}
 
   @override

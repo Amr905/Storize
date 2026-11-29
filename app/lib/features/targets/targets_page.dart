@@ -8,6 +8,7 @@ import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
 import 'package:storize_app/features/shared/session_banner_slot.dart';
+import 'package:storize_app/features/targets/expiring_badge.dart';
 import 'package:storize_app/features/targets/target_list_row.dart';
 import 'package:storize_app/features/targets/targets_providers.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
@@ -225,6 +226,7 @@ class _TargetList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved = ref.watch(savedCountsProvider).value;
+    final expiring = ref.watch(expiringCountsProvider);
     return ListView.builder(
       padding: const EdgeInsetsDirectional.only(
         start: StorizeSpacing.s12,
@@ -256,6 +258,7 @@ class _TargetList extends ConsumerWidget {
               ? l10n.tgtMetaLookupFailed(target.username)
               : _note(context, target),
           checkedLine: _checkedLine(context, target, saved?[target.id]),
+          expiringCount: expiring[target.id] ?? 0,
           onTap: () =>
               unawaited(context.push(Routes.targetDetailLocation(target.id))),
           swipeAction: pending || gaveUp

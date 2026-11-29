@@ -164,6 +164,10 @@ class SettingsActions {
   Future<void> setNotifyLogin({required bool on}) =>
       _settings.update((s) => s.copyWith(notifyLogin: on));
 
+  /// Notification for stories about to expire unsaved (FR-82).
+  Future<void> setNotifyExpiring({required bool on}) =>
+      _settings.update((s) => s.copyWith(notifyExpiring: on));
+
   /// Appearance: system, light or dark. Takes effect live.
   Future<void> setThemeMode(AppThemeMode mode) =>
       _settings.update((s) => s.copyWith(themeMode: mode));

@@ -164,6 +164,9 @@ GoRouter createRouter({
                     redirect: _invalidIdToTargets,
                     builder: (_, state) => TargetDetailPage(
                       targetId: parseId(state.pathParameters['targetId'])!,
+                      checkNowOnOpen:
+                          state.uri.queryParameters[TargetLink.checkNowQuery] ==
+                          '1',
                     ),
                   ),
                 ],

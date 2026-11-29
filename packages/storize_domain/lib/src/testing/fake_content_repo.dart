@@ -54,6 +54,32 @@ final class FakeContentRepo implements ContentRepo {
     return byTime != 0 ? byTime : b.id.compareTo(a.id);
   }
 
+  List<UnsavedStory> _unsaved() {
+    const open = {
+      MediaFileStatus.pending,
+      MediaFileStatus.downloading,
+      MediaFileStatus.failed,
+    };
+    return [
+      for (final c in _contents.values)
+        if (c.kind == ContentKind.story &&
+            c.status != ContentStatus.removedBeforeDownload &&
+            _slides(c.id).any((m) => open.contains(m.status)))
+          UnsavedStory(
+            contentId: c.id,
+            targetId: c.targetId,
+            postedAt: c.postedAt,
+            expiresAt: c.expiresAt,
+          ),
+    ];
+  }
+
+  @override
+  Future<List<UnsavedStory>> unsavedStories() async => _unsaved();
+
+  @override
+  Stream<List<UnsavedStory>> watchUnsavedStories() => _feed.watch(_unsaved);
+
   @override
   Stream<List<ContentWithMedia>> watchLibrary(ContentFilter filter) =>
       _feed.watch(() {

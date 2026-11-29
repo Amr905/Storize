@@ -70,13 +70,18 @@ final class CrashingContentRepo implements ContentRepo {
   Future<SavedCounts> savedSince(DateTime since) => inner.savedSince(since);
 
   @override
+  Future<List<UnsavedStory>> unsavedStories() => inner.unsavedStories();
+
+  @override
+  Stream<List<UnsavedStory>> watchUnsavedStories() =>
+      inner.watchUnsavedStories();
+
+  @override
   Future<bool> updateMediaFileIfUri(
     MediaFile file, {
     required String? expectedContentUri,
-  }) => inner.updateMediaFileIfUri(
-    file,
-    expectedContentUri: expectedContentUri,
-  );
+  }) =>
+      inner.updateMediaFileIfUri(file, expectedContentUri: expectedContentUri);
 
   bool crashNext = true;
 

@@ -24,6 +24,10 @@ abstract interface class TaskNotifier {
   /// Shows the FR-78 daily summary of [counts] (never called with zero).
   Future<void> dailySummary(SavedCounts counts);
 
+  /// Stories of these accounts expire soon and are not saved yet (FR-82).
+  /// Each alert is new: the dedupe is done before.
+  Future<void> expiringStories(List<ExpiryAlert> alerts);
+
   /// The downloads stopped for lack of space.
   Future<void> storageFull();
 
@@ -79,6 +83,9 @@ typedef PendingResolver = Future<ResolvePendingResult> Function({
   DateTime? deadline,
 });
 
+/// Runs [ExpiryWatch.run] (FR-82).
+typedef ExpiryRunner = Future<ExpiryWatchResult> Function();
+
 /// Runs [MoveLibrary.run] (FR-79).
 typedef MoveRunner = Future<MoveLibraryResult> Function(
   StorageTarget target, {
@@ -118,6 +125,7 @@ final class TaskRouter {
     this._highlights,
     this._resolvePending,
     this._dailySummary,
+    this._expiry,
     this._move,
     this._moveNotifier,
     this._moveScheduler,
@@ -156,6 +164,7 @@ final class TaskRouter {
   final HighlightsRunner? _highlights;
   final PendingResolver? _resolvePending;
   final DailySummaryTask? _dailySummary;
+  final ExpiryRunner? _expiry;
   final MoveRunner? _move;
   final MoveNotifier? _moveNotifier;
   final MoveScheduler? _moveScheduler;
@@ -569,6 +578,7 @@ final class TaskRouter {
         : ExtractionPolicy.directOnly;
     final result = await _download(deadline: deadline, policy: policy);
     await _notifyDownloads(result, check);
+    await _expiryPass();
     if (result.stopReason == DownloadStopReason.deadline &&
         result.remaining > 0) {
       await _enqueuer.enqueueDownload(wifiOnly: settings.wifiOnly);
@@ -579,6 +589,26 @@ final class TaskRouter {
       );
     }
     return result;
+  }
+
+  /// The FR-82 safety net: alerts about stories that expire soon and are not
+  /// saved. Runs at the end of every check, download and history task. It
+  /// reads the database only (no Instagram traffic). Never throws.
+  Future<void> _expiryPass() async {
+    final run = _expiry;
+    if (run == null) return;
+    try {
+      final result = await run();
+      if (result.alerts.isNotEmpty) {
+        await _notifier?.expiringStories(result.alerts);
+      }
+    } on Object catch (error) {
+      _log?.log(
+        LogLevel.warn,
+        'background',
+        'expiry_failed type=${error.runtimeType}',
+      );
+    }
   }
 
   /// Sends the item and storage alerts of a download run. Never throws.

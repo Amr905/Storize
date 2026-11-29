@@ -50,6 +50,14 @@ sealed class DeepLink {
         return id == null ? const LibraryLink() : PostLink(id);
       case 'account':
         return rest.isEmpty ? const AccountLink() : const LibraryLink();
+      case 'target':
+        final id = rest.length == 1 ? parseId(rest.first) : null;
+        return id == null
+            ? const LibraryLink()
+            : TargetLink(
+                id,
+                checkNow: uri.queryParameters['checkNow'] == '1',
+              );
       case 'library':
         if (rest.isNotEmpty) return const LibraryLink();
         return LibraryLink(
@@ -102,6 +110,26 @@ final class AccountLink extends DeepLink {
 
   @override
   String get location => '/account';
+}
+
+/// `storize://target/{targetId}[?checkNow=1]`: S-09, optionally starting a
+/// foreground Check now for that account (FR-82 notification action).
+final class TargetLink extends DeepLink {
+  /// Creates a link to target [targetId].
+  const TargetLink(this.targetId, {this.checkNow = false});
+
+  /// The target ID.
+  final int targetId;
+
+  /// Whether the page starts a Check now for this account when it opens.
+  final bool checkNow;
+
+  @override
+  String get location =>
+      '/targets/$targetId${checkNow ? '?${TargetLink.checkNowQuery}=1' : ''}';
+
+  /// The query key that asks the page to check now.
+  static const String checkNowQuery = 'checkNow';
 }
 
 /// `storize://library?kind=posts&target={id}`: S-04 with filters.

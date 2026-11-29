@@ -33,6 +33,7 @@ void main() {
         'notifyStories': 'storize.notifyStories',
         'notifyPosts': 'storize.notifyPosts',
         'notifyLogin': 'storize.notifyLogin',
+        'notifyExpiring': 'storize.notifyExpiring',
         'retentionDays': 'storize.retentionDays',
         'appLockEnabled': 'storize.appLockEnabled',
         'onboardingDone': 'storize.onboardingDone',

@@ -152,6 +152,7 @@ Future<AppComposition> composeProduction({
     ),
     share: PlatformShareService(plugin),
     moveState: SharedPrefsMoveStateStore(),
+    expiryAlerts: SharedPrefsExpiryAlertStore(),
     moveScheduler: scheduler,
     moveNotifier: NotificationMoveNotifier(
       port: notificationPort,
@@ -226,6 +227,18 @@ ForegroundCheckNowAction foregroundCheckNowFor(
   unmetered: unmetered,
 );
 
+/// The FR-82 expiry watch on app open and resume: reads the database only and
+/// shows the new alerts. Best effort: it never throws.
+Future<void> _watchExpiry(AppComposition c) async {
+  try {
+    final result = await c.expiryWatch?.run();
+    if (result == null || result.alerts.isEmpty) return;
+    await c.parts.notifications?.expiringStories(result.alerts);
+  } on Object {
+    // The next task or resume tries again.
+  }
+}
+
 final Expando<CheckLease> _foregroundLeases = Expando<CheckLease>();
 
 /// The provider overrides that connect the app to [c].
@@ -244,6 +257,7 @@ List<Override> appOverrides(AppComposition c) => [
     }
     return c.discoveryRefresher?.refresh();
   }),
+  expiryCheckProvider.overrideWithValue(() => _watchExpiry(c)),
   targetRepoProvider.overrideWithValue(c.targets),
   contentRepoProvider.overrideWithValue(c.content),
   accountRepoProvider.overrideWithValue(c.accounts),

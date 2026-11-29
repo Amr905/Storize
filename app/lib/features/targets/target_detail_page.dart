@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/core/check_now_message.dart';
 import 'package:storize_app/core/providers.dart';
+import 'package:storize_app/core/session_banner_provider.dart';
 import 'package:storize_app/features/library/library_providers.dart';
 import 'package:storize_app/features/library/library_tile.dart';
 import 'package:storize_app/features/preview/preview_page.dart';
 import 'package:storize_app/features/preview/preview_providers.dart';
 import 'package:storize_app/features/settings/settings_format.dart';
+import 'package:storize_app/features/targets/expiring_badge.dart';
 import 'package:storize_app/features/targets/remove_target_dialog.dart';
 import 'package:storize_app/features/targets/target_detail_providers.dart';
 import 'package:storize_app/features/targets/target_history_section.dart';
@@ -24,10 +26,18 @@ import 'package:storize_model/storize_model.dart';
 /// S-09: one tracked account, its stats, its settings and its recent items.
 class TargetDetailPage extends ConsumerStatefulWidget {
   /// Creates the page for [targetId].
-  const TargetDetailPage({required this.targetId, super.key});
+  const TargetDetailPage({
+    required this.targetId,
+    this.checkNowOnOpen = false,
+    super.key,
+  });
 
   /// The target to show.
   final int targetId;
+
+  /// Start a foreground Check now for this account as soon as the page opens
+  /// (the FR-82 notification action).
+  final bool checkNowOnOpen;
 
   @override
   ConsumerState<TargetDetailPage> createState() => _TargetDetailPageState();
@@ -37,6 +47,39 @@ enum _MenuAction { remove }
 
 class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
   LibraryKind _kind = LibraryKind.stories;
+  bool _checkNowStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _maybeCheckNowOnOpen();
+  }
+
+  @override
+  void didUpdateWidget(TargetDetailPage old) {
+    super.didUpdateWidget(old);
+    if (old.targetId != widget.targetId) _checkNowStarted = false;
+    _maybeCheckNowOnOpen();
+  }
+
+  /// Runs the Check now the notification asked for, once per opening, and
+  /// only when the session can check (the same rule as the button).
+  void _maybeCheckNowOnOpen() {
+    if (!widget.checkNowOnOpen || _checkNowStarted) return;
+    _checkNowStarted = true;
+    unawaited(_runOpenCheck());
+  }
+
+  Future<void> _runOpenCheck() async {
+    try {
+      // The account loads from a stream: wait for its first value.
+      await ref.read(activeAccountProvider.future);
+    } on Object {
+      return;
+    }
+    if (!mounted || !ref.read(targetsSessionActiveProvider)) return;
+    await _checkNow();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +186,7 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
                 : gaveUp
                 ? l10n.tgtStatusLookupFailed
                 : null,
+            expiringCount: ref.watch(expiringCountsProvider)[target.id] ?? 0,
           ),
           const SizedBox(height: StorizeSpacing.s16),
           Row(
@@ -664,11 +708,13 @@ class _Header extends StatelessWidget {
     required this.target,
     required this.status,
     this.statusLabel,
+    this.expiringCount = 0,
   });
 
   final Target target;
   final StorizeStatus status;
   final String? statusLabel;
+  final int expiringCount;
 
   @override
   Widget build(BuildContext context) {
@@ -697,7 +743,15 @@ class _Header extends StatelessWidget {
               const SizedBox(height: StorizeSpacing.s4),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: DotStatusBadge(status: status, label: statusLabel),
+                child: Wrap(
+                  spacing: StorizeSpacing.s8,
+                  runSpacing: StorizeSpacing.s4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    DotStatusBadge(status: status, label: statusLabel),
+                    ExpiringBadge(count: expiringCount),
+                  ],
+                ),
               ),
             ],
           ),
