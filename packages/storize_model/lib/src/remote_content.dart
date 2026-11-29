@@ -14,6 +14,7 @@ final class RemoteMedia {
     required this.height,
     this.duration,
     this.thumbnailUrl,
+    this.higherQualityAvailable = false,
   });
 
   /// The slide index: 0 for stories and single posts.
@@ -39,6 +40,11 @@ final class RemoteMedia {
   /// [url]: it is redacted in [toString] and never persisted or logged.
   final String? thumbnailUrl;
 
+  /// Video only: Instagram offers a taller rendition as a DASH stream, which
+  /// is not saved (no muxing). Set by the mapper; not persisted, so the
+  /// Info sheet does not show it (FR-81).
+  final bool higherQualityAvailable;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -49,11 +55,20 @@ final class RemoteMedia {
           other.width == width &&
           other.height == height &&
           other.duration == duration &&
-          other.thumbnailUrl == thumbnailUrl);
+          other.thumbnailUrl == thumbnailUrl &&
+          other.higherQualityAvailable == higherQualityAvailable);
 
   @override
-  int get hashCode =>
-      Object.hash(index, type, url, width, height, duration, thumbnailUrl);
+  int get hashCode => Object.hash(
+    index,
+    type,
+    url,
+    width,
+    height,
+    duration,
+    thumbnailUrl,
+    higherQualityAvailable,
+  );
 
   @override
   String toString() =>
