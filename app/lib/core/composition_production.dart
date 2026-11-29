@@ -136,6 +136,12 @@ Future<AppComposition> composeProduction({
     // Both kinds of reference: a gallery URI or a private `file://` path.
     fullPhotoReader: gallery.readBytes,
     thumbnailMaker: FlutterThumbnailMaker(
+      imageThumbnail: (uri, maxSize) => uri.startsWith('file:')
+          ? plugin.imageThumbnail(
+              path: Uri.parse(uri).toFilePath(),
+              maxSize: maxSize,
+            )
+          : plugin.imageThumbnail(uri: uri, maxSize: maxSize),
       readBytes: gallery.readBytes,
       videoFrame: (uri, maxSize) => uri.startsWith('file:')
           ? plugin.videoThumbnail(

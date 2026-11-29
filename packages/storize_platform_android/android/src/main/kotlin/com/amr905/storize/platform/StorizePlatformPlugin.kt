@@ -93,6 +93,14 @@ class StorizePlatformPlugin :
                                     intArg(call, "maxSize"),
                                 )
                             }
+                        "imageThumbnail" ->
+                            background(result) {
+                                thumbnails.imageThumbnail(
+                                    call.argument<String>("uri"),
+                                    call.argument<String>("path"),
+                                    intArg(call, "maxSize"),
+                                )
+                            }
                         else -> result.notImplemented()
                     }
                 }

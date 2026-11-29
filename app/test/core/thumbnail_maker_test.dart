@@ -32,9 +32,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   FlutterThumbnailMaker make({
+    Future<Uint8List?> Function(String, int)? native,
     Future<Uint8List?> Function(String)? read,
     Future<Uint8List?> Function(String, int)? frame,
   }) => FlutterThumbnailMaker(
+    imageThumbnail: native,
     readBytes: read ?? (_) async => null,
     videoFrame: frame ?? (_, _) async => null,
   );
@@ -91,6 +93,45 @@ void main() {
       ).fromSavedFile('content://media/x/1', type: MediaType.photo);
       expect(asked, 'content://media/x/1');
       expect((await _size(out!)).$1, 360);
+    });
+  });
+
+  testWidgets('a saved photo uses the native WEBP thumbnail first', (t) async {
+    await t.runAsync(() async {
+      var reads = 0;
+      int? size;
+      final out = await make(
+        native: (uri, s) async {
+          size = s;
+          return Uint8List.fromList([7, 7]);
+        },
+        read: (_) async {
+          reads++;
+          return null;
+        },
+      ).fromSavedFile('content://media/x/1', type: MediaType.photo);
+      expect(out, [7, 7]);
+      expect(size, 360);
+      expect(reads, 0);
+    });
+  });
+
+  testWidgets('a failing or empty native call falls back to the codec', (
+    t,
+  ) async {
+    await t.runAsync(() async {
+      final png = await _png(800, 800);
+      for (final native in <Future<Uint8List?> Function(String, int)>[
+        (_, _) async => throw StateError('native'),
+        (_, _) async => null,
+        (_, _) async => Uint8List(0),
+      ]) {
+        final out = await make(
+          native: native,
+          read: (_) async => png,
+        ).fromSavedFile('content://media/x/1', type: MediaType.photo);
+        expect((await _size(out!)).$1, 360);
+      }
     });
   });
 
