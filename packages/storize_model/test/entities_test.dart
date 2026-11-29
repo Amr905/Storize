@@ -128,6 +128,27 @@ void main() {
       expect(media(), isNot(media(duration: Duration.zero)));
     });
 
+    test('thumbnailUrl affects equality and is redacted', () {
+      const base = RemoteMedia(
+        index: 0,
+        type: MediaType.photo,
+        url: 'u',
+        width: 1,
+        height: 1,
+      );
+      const withThumb = RemoteMedia(
+        index: 0,
+        type: MediaType.photo,
+        url: 'u',
+        width: 1,
+        height: 1,
+        thumbnailUrl: 'https://cdn.example.test/t.jpg?oe=THUMBSIG',
+      );
+      expect(base.thumbnailUrl, isNull);
+      expect(base, isNot(withThumb));
+      expect(withThumb.toString(), isNot(contains('THUMBSIG')));
+    });
+
     test('toString redacts the signed URL', () {
       final m = media(url: 'https://cdn.example.test/a.mp4?oe=SECRETSIG');
       expect(m.toString(), isNot(contains('SECRETSIG')));

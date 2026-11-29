@@ -273,21 +273,16 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final slide = item.slides.isEmpty ? null : item.slides.first;
-    // The model has no poster URL for a video: only a photo has a picture.
-    if (slide == null || slide.type == MediaType.video) {
-      return ColoredBox(
-        color: scheme.surfaceContainerHigh,
-        child: Center(
-          child: Icon(
-            Icons.play_circle_outline_rounded,
-            size: 40,
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      );
-    }
-    return PreviewImage(url: slide.url);
+    final video = slide?.type == MediaType.video;
+    final kind = video
+        ? ThumbPlaceholderKind.video
+        : ThumbPlaceholderKind.photo;
+    // A video has a poster only when Instagram sent a cover frame (T-062).
+    final url = slide == null
+        ? null
+        : (slide.thumbnailUrl ?? (video ? null : slide.url));
+    if (url == null) return ThumbPlaceholder(kind: kind, iconSize: 40);
+    return PreviewImage(url: url, kind: kind);
   }
 }

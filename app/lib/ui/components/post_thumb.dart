@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/ui/components/thumb_frame.dart';
+import 'package:storize_app/ui/components/thumb_placeholder.dart';
 import 'package:storize_app/ui/utils/bidi.dart';
 
 /// Square post tile (S-04 Posts): carousel-count badge, video badge, "new"
@@ -61,6 +62,11 @@ class PostThumb extends StatelessWidget {
       aspectRatio: 1,
       semanticLabel: semanticLabel,
       content: content,
+      placeholder: count != null && count > 1
+          ? ThumbPlaceholderKind.carousel
+          : isVideo
+          ? ThumbPlaceholderKind.video
+          : ThumbPlaceholderKind.photo,
       isNew: isNew,
       selected: selected,
       selectionMode: selectionMode || selected,

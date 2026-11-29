@@ -22,3 +22,4 @@ export 'src/testing/fake_session_store.dart';
 export 'src/testing/fake_settings_repo.dart';
 export 'src/testing/fake_storage_info.dart';
 export 'src/testing/fake_target_repo.dart';
+export 'src/testing/fake_thumbnail_maker.dart';

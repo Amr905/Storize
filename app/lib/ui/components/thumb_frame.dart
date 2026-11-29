@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
+import 'package:storize_app/ui/components/thumb_placeholder.dart';
 import 'package:storize_app/ui/theme/theme.dart';
 
 /// Shared chrome for `StoryThumb` and `PostThumb`: media area, optional "new"
@@ -19,12 +20,16 @@ class ThumbFrame extends StatelessWidget {
     this.topEnd,
     this.bottomStart,
     this.highlightLabel,
+    this.placeholder = ThumbPlaceholderKind.photo,
     super.key,
   });
 
   final double aspectRatio;
   final String semanticLabel;
   final Widget? content;
+
+  /// The icon of the placeholder shown while [content] is null.
+  final ThumbPlaceholderKind placeholder;
   final bool isNew;
   final bool selected;
   final bool selectionMode;
@@ -76,7 +81,7 @@ class ThumbFrame extends StatelessWidget {
               ),
             )
           else
-            content ?? ColoredBox(color: scheme.surfaceContainerHigh),
+            content ?? ThumbPlaceholder(kind: placeholder),
           if (selected)
             ColoredBox(color: scheme.primary.withValues(alpha: 0.3)),
           if (bottomStart != null && !broken)

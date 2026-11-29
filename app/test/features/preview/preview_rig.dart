@@ -94,6 +94,7 @@ RemoteContent remote(
   ContentKind kind = ContentKind.post,
   int slides = 1,
   MediaType type = MediaType.photo,
+  String? thumbnailUrl,
 }) => RemoteContent(
   remoteId: id,
   kind: kind,
@@ -112,6 +113,7 @@ RemoteContent remote(
         url: 'https://cdn.example.test/$id/$i',
         width: 10,
         height: 10,
+        thumbnailUrl: thumbnailUrl == null ? null : '$thumbnailUrl/$i',
       ),
   ],
 );

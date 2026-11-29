@@ -180,6 +180,59 @@ void main() {
     });
   });
 
+  group('imageThumbnail', () {
+    test('sends the uri and the default 360 maxSize, returns bytes', () async {
+      final webp = Uint8List.fromList([0x52, 0x49, 0x46, 0x46]);
+      mockMedia((_) async => webp);
+      final bytes = await api.imageThumbnail(uri: 'content://media/i/1');
+      expect(bytes, webp);
+      expect(mediaCalls.single.method, 'imageThumbnail');
+      expect(mediaCalls.single.arguments, {
+        'uri': 'content://media/i/1',
+        'maxSize': 360,
+      });
+    });
+
+    test('sends a path and a custom maxSize', () async {
+      mockMedia((_) async => Uint8List(1));
+      await api.imageThumbnail(path: '/p/a.jpg', maxSize: 200);
+      expect(mediaCalls.single.arguments, {'path': '/p/a.jpg', 'maxSize': 200});
+    });
+
+    test('needs exactly one of uri or path', () async {
+      await expectLater(api.imageThumbnail(), throwsArgumentError);
+      await expectLater(
+        api.imageThumbnail(uri: 'a', path: 'b'),
+        throwsArgumentError,
+      );
+      expect(mediaCalls, isEmpty);
+    });
+
+    test('a null answer is a bad response', () async {
+      mockMedia((_) async => null);
+      await expectLater(
+        api.imageThumbnail(path: '/p/a.jpg'),
+        throwsA(isA<StorizePlatformException>()),
+      );
+    });
+
+    test('a native error is typed and carries no path', () async {
+      mockMedia(
+        (_) async => throw PlatformException(code: 'THUMBNAIL_FAILED'),
+      );
+      await expectLater(
+        api.imageThumbnail(path: '/secret/a.jpg'),
+        throwsA(
+          isA<StorizePlatformException>().having(
+            (e) => e.toString(),
+            'text',
+            isNot(contains('/secret')),
+          ),
+        ),
+      );
+    });
+  });
+
   group('system channel', () {
     test('isIgnoringBatteryOptimizations', () async {
       mockSystem((_) async => true);

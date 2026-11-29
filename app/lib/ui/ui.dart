@@ -22,5 +22,6 @@ export 'package:storize_app/ui/components/step_card.dart';
 export 'package:storize_app/ui/components/storize_mark.dart';
 export 'package:storize_app/ui/components/story_thumb.dart';
 export 'package:storize_app/ui/components/target_row.dart';
+export 'package:storize_app/ui/components/thumb_placeholder.dart';
 export 'package:storize_app/ui/theme/theme.dart';
 export 'package:storize_app/ui/utils/bidi.dart';
