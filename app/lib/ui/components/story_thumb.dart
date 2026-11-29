@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/ui/components/thumb_frame.dart';
+import 'package:storize_app/ui/components/thumb_placeholder.dart';
 import 'package:storize_app/ui/utils/bidi.dart';
 
 /// 9:16 story tile (S-04, S-09): photo or video with a duration badge, a
@@ -64,6 +65,9 @@ class StoryThumb extends StatelessWidget {
       aspectRatio: 9 / 16,
       semanticLabel: semanticLabel,
       content: content,
+      placeholder: isVideo
+          ? ThumbPlaceholderKind.video
+          : ThumbPlaceholderKind.photo,
       isNew: isNew,
       selected: selected,
       selectionMode: selectionMode || selected,

@@ -12,6 +12,7 @@ import 'package:storize_app/core/foreground_check_now.dart';
 import 'package:storize_app/core/foreground_db_refresher.dart';
 import 'package:storize_app/core/gates.dart';
 import 'package:storize_app/core/providers.dart';
+import 'package:storize_app/core/thumbnail_maker.dart';
 import 'package:storize_app/features/health/health_providers.dart';
 import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_app/features/link/link_providers.dart';
@@ -134,6 +135,15 @@ Future<AppComposition> composeProduction({
     findExisting: gallery.findExisting,
     // Both kinds of reference: a gallery URI or a private `file://` path.
     fullPhotoReader: gallery.readBytes,
+    thumbnailMaker: FlutterThumbnailMaker(
+      readBytes: gallery.readBytes,
+      videoFrame: (uri, maxSize) => uri.startsWith('file:')
+          ? plugin.videoThumbnail(
+              path: Uri.parse(uri).toFilePath(),
+              maxSize: maxSize,
+            )
+          : plugin.videoThumbnail(uri: uri, maxSize: maxSize),
+    ),
     share: PlatformShareService(plugin),
     moveState: SharedPrefsMoveStateStore(),
     moveScheduler: scheduler,

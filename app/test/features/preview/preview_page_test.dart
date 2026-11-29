@@ -254,4 +254,86 @@ void main() {
     await open(t);
     expect(find.byKey(const ValueKey('prv-saved-badge')), findsOneWidget);
   });
+
+  group('T-062 video posters', () {
+    Finder poster(String url) => find.byWidgetPredicate(
+      (w) => w is Image && w.image is ResizeImage
+          ? ((w.image as ResizeImage).imageProvider is NetworkImage &&
+                ((w.image as ResizeImage).imageProvider as NetworkImage).url ==
+                    url)
+          : w is Image &&
+                w.image is NetworkImage &&
+                (w.image as NetworkImage).url == url,
+    );
+
+    testWidgets('a video with a cover frame shows it as the poster', (t) async {
+      rig.script(
+        stories: [
+          remote(
+            's1',
+            kind: ContentKind.story,
+            type: MediaType.video,
+            thumbnailUrl: 'https://cdn.example.test/cover',
+          ),
+        ],
+        posts: [],
+      );
+      await open(t);
+      expect(poster('https://cdn.example.test/cover/0'), findsOneWidget);
+      // The video itself is never fetched as a picture.
+      expect(poster('https://cdn.example.test/s1/0'), findsNothing);
+    });
+
+    testWidgets('a video without a cover frame shows the video placeholder', (
+      t,
+    ) async {
+      rig.script(
+        stories: [
+          remote('s1', kind: ContentKind.story, type: MediaType.video),
+        ],
+        posts: [],
+      );
+      await open(t);
+      expect(find.byType(Image), findsNothing);
+      expect(find.byIcon(Icons.videocam_outlined), findsOneWidget);
+    });
+
+    testWidgets('a poster that fails to load falls back to the placeholder', (
+      t,
+    ) async {
+      rig.script(
+        stories: [
+          remote(
+            's1',
+            kind: ContentKind.story,
+            type: MediaType.video,
+            thumbnailUrl: 'https://cdn.example.test/cover',
+          ),
+        ],
+        posts: [],
+      );
+      await open(t);
+      // flutter_test answers every network request with HTTP 400.
+      await t.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+      await t.pump();
+      expect(find.byIcon(Icons.videocam_outlined), findsWidgets);
+    });
+
+    testWidgets('a photo uses its small rendition when there is one', (
+      t,
+    ) async {
+      rig.script(
+        stories: [
+          remote(
+            's1',
+            kind: ContentKind.story,
+            thumbnailUrl: 'https://cdn.example.test/small',
+          ),
+        ],
+        posts: [],
+      );
+      await open(t);
+      expect(poster('https://cdn.example.test/small/0'), findsOneWidget);
+    });
+  });
 }

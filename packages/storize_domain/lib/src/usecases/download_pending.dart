@@ -19,6 +19,7 @@ import 'package:storize_domain/src/repos/activity_repo.dart';
 import 'package:storize_domain/src/repos/content_repo.dart';
 import 'package:storize_domain/src/repos/governor_lease_repo.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
+import 'package:storize_domain/src/usecases/thumbnail_service.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// Builds the gallery file name (TECH_SPEC §3 "Files").
@@ -53,6 +54,14 @@ typedef GalleryFileFinder = Future<GalleryFile?> Function({
   required String relativeDir,
   required String displayName,
 });
+
+/// The signed thumbnail URL of a media file that was just saved, when the
+/// caller still has it (T-062). Never persisted or logged; null means "make the
+/// thumbnail from the saved file".
+typedef ThumbnailUrlResolver = String? Function(
+  MediaFile file,
+  Content content,
+);
 
 /// Why a [DownloadPending] run ended.
 enum DownloadStopReason {
@@ -301,6 +310,8 @@ final class DownloadPending {
     required RelativeDirBuilder relativeDir,
     GalleryFileFinder? findExisting,
     StorageTargetResolver? storageTarget,
+    ThumbnailService? thumbnails,
+    ThumbnailUrlResolver? thumbnailUrl,
     String? holder,
     this.budget = const Duration(minutes: 8),
   }) : _content = content,
@@ -316,7 +327,9 @@ final class DownloadPending {
        _displayName = displayName,
        _relativeDir = relativeDir,
        _find = findExisting,
-       _storageTarget = storageTarget;
+       _storageTarget = storageTarget,
+       _thumbnails = thumbnails,
+       _thumbnailUrl = thumbnailUrl;
 
   /// The default time budget of a run (TECH_SPEC §1, "10-minute rule").
   final Duration budget;
@@ -338,6 +351,8 @@ final class DownloadPending {
   final GalleryFileFinder? _find;
   final StorageTargetResolver? _storageTarget;
   final GovernorLeaseRepo _leases;
+  final ThumbnailService? _thumbnails;
+  final ThumbnailUrlResolver? _thumbnailUrl;
   final String _holder;
 
   /// The reserved lease key of the whole downloads run (`-1` is another
@@ -775,7 +790,21 @@ final class DownloadPending {
     s.tally(content.targetId, content.kind)
       ..files += 1
       ..contents.add(content.id);
-    // Thumbnails: no port generates the WebP yet (follow-up in the report).
+    await _thumbnail(done, content);
+  }
+
+  /// Makes the thumbnail of the file that was just saved. A failure never
+  /// fails the download (T-062).
+  Future<void> _thumbnail(MediaFile done, Content content) async {
+    final service = _thumbnails;
+    if (service == null) return;
+    String? url;
+    try {
+      url = _thumbnailUrl?.call(done, content);
+    } on Exception {
+      url = null;
+    }
+    await service.attach(done, thumbnailUrl: url);
   }
 
   Future<_Step> _refresh(

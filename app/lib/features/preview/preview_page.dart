@@ -345,26 +345,16 @@ class _SavedBadge extends StatelessWidget {
 
 Widget _thumbContent(RemoteContent c) {
   final slide = c.slides.isEmpty ? null : c.slides.first;
-  // The model has no poster URL for a video: only a photo has a picture.
-  if (slide == null || slide.type == MediaType.video) {
-    return const _VideoPlaceholder();
-  }
-  return PreviewImage(url: slide.url);
-}
-
-class _VideoPlaceholder extends StatelessWidget {
-  const _VideoPlaceholder();
-
-  @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-    child: Center(
-      child: Icon(
-        Icons.videocam_rounded,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    ),
-  );
+  final kind = slide?.type == MediaType.video
+      ? ThumbPlaceholderKind.video
+      : ThumbPlaceholderKind.photo;
+  // A video has a poster only when Instagram sent a cover frame (T-062).
+  final url = slide == null
+      ? null
+      : (slide.thumbnailUrl ??
+            (slide.type == MediaType.video ? null : slide.url));
+  if (url == null) return ThumbPlaceholder(kind: kind);
+  return PreviewImage(url: url, kind: kind);
 }
 
 bool _isVideo(RemoteContent c) =>
@@ -591,7 +581,15 @@ class _BottomBar extends StatelessWidget {
 /// picture is cached by Flutter's image cache at the decoded [cacheWidth].
 class PreviewImage extends StatelessWidget {
   /// Creates the picture.
-  const PreviewImage({required this.url, this.cacheWidth = 360, super.key});
+  const PreviewImage({
+    required this.url,
+    this.cacheWidth = 360,
+    this.kind = ThumbPlaceholderKind.photo,
+    super.key,
+  });
+
+  /// The placeholder shown while loading and on error.
+  final ThumbPlaceholderKind kind;
 
   /// The CDN URL.
   final String url;
@@ -601,16 +599,7 @@ class PreviewImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget placeholder() => ColoredBox(
-      color: scheme.surfaceContainerHigh,
-      child: Center(
-        child: Icon(
-          Icons.image_not_supported_outlined,
-          color: scheme.onSurfaceVariant,
-        ),
-      ),
-    );
+    Widget placeholder() => ThumbPlaceholder(kind: kind);
     return Image.network(
       url,
       fit: BoxFit.cover,
