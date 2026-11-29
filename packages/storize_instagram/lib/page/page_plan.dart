@@ -4,8 +4,12 @@ import 'package:storize_instagram/page/hook_protocol.dart';
 import 'package:storize_instagram/page/page_driver.dart';
 import 'package:storize_model/storize_model.dart';
 
-/// Usernames allowed in a page URL (letters, digits, dot, underscore).
-final RegExp pageUsernameShape = RegExp(r'^[A-Za-z0-9._]{1,30}$');
+/// Usernames allowed in a page URL (letters, digits, dot, underscore), with
+/// at least one letter, digit or underscore: dot-only names (`.`, `..`) would
+/// point the URL at another path (T-072 QA).
+final RegExp pageUsernameShape = RegExp(
+  r'^(?=[A-Za-z0-9._]*[A-Za-z0-9_])[A-Za-z0-9._]{1,30}$',
+);
 
 final RegExp _shortcodeShape = RegExp(r'^[A-Za-z0-9_-]{5,20}$');
 final RegExp _mediaInfoPath = RegExp(r'^/api/v1/media/\d+/info/?$');

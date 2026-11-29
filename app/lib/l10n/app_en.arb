@@ -1397,6 +1397,28 @@
   "@tgtAddedPending": {"description": "S-08 snackbar when the account was saved as waiting because Instagram is limited or unreachable (FR-73).", "placeholders": {"username": {"type": "String"}}},
   "tgtStatusPending": "Waiting to look up",
   "@tgtStatusPending": {"description": "S-07 row chip for a target that is saved but not looked up yet (FR-73)."},
+  "tgtStatusLookupFailed": "Look-up failed",
+  "@tgtStatusLookupFailed": {"description": "S-07 row chip for an account Storize gave up looking up (T-072)."},
+  "tgtMetaLookupFailed": "Couldn't look up @{username}",
+  "@tgtMetaLookupFailed": {
+    "description": "S-07 row note for an account the look-up gave up on.",
+    "placeholders": {"username": {"type": "String"}}
+  },
+  "tdtLookupFailedTitle": "Couldn't look up @{username}",
+  "@tdtLookupFailedTitle": {
+    "description": "S-09 card title when the look-up gave up (T-072).",
+    "placeholders": {"username": {"type": "String"}}
+  },
+  "tdtLookupFailedSchema": "Instagram showed this account's page in a way Storize doesn't understand yet.",
+  "@tdtLookupFailedSchema": {"description": "S-09 reason: the reply had an unexpected shape."},
+  "tdtLookupFailedUnknown": "Storize could not read this account's profile from Instagram.",
+  "@tdtLookupFailedUnknown": {"description": "S-09 reason: another failure."},
+  "tdtLookupTryAgain": "Try again",
+  "@tdtLookupTryAgain": {"description": "S-09 button: reset the failed attempts and look the account up now."},
+  "tdtLookupRetrying": "Looking up...",
+  "@tdtLookupRetrying": {"description": "S-09 button label while the retry runs."},
+  "hltReasonLookupFailed": "couldn't look up this account",
+  "@hltReasonLookupFailed": {"description": "Failure reason on S-24: the account look-up gave up."},
   "tdtStatusPending": "Waiting to look up",
   "@tdtStatusPending": {"description": "S-09 chip and status card text for a target that is saved but not looked up yet (FR-73)."},
   "postTypePhoto": "Photo",

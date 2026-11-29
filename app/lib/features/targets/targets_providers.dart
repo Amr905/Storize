@@ -4,6 +4,8 @@ import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/core/session_banner_provider.dart';
 import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_domain/storize_domain.dart';
+import 'package:storize_instagram/governor/governor.dart';
+import 'package:storize_instagram/page/user_initiated.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// How long a rate-limit event keeps the S-07 warning bar visible.
@@ -403,3 +405,28 @@ savedCountsProvider = StreamProvider.autoDispose<Map<int, int>>(
         return counts;
       }),
 );
+
+/// The pending-lookup use case, built from the app's providers (T-072).
+final resolvePendingTargetsProvider = Provider<ResolvePendingTargets>(
+  (ref) => ResolvePendingTargets(
+    platform: ref.watch(contentPlatformProvider),
+    targets: ref.watch(targetRepoProvider),
+    accounts: ref.watch(accountRepoProvider),
+    history: ref.watch(backfillHistoryProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);
+
+/// "Try again" on an account the look-up gave up on (T-072): resets the failed
+/// attempts and looks the account up now, in the foreground and as a user
+/// action (interactive priority, in-page allowed).
+final retryLookupProvider =
+    Provider<Future<ResolvePendingResult> Function(int targetId)>(
+      (ref) =>
+          (targetId) => RequestGovernor.withPriority(
+            RequestPriority.interactive,
+            () => runUserInitiated(
+              () => ref.read(resolvePendingTargetsProvider).retry(targetId),
+            ),
+          ),
+    );

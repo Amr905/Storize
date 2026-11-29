@@ -5,7 +5,6 @@ import 'package:storize_instagram/direct/failure_classifier.dart';
 import 'package:storize_instagram/direct/ig_http.dart';
 import 'package:storize_instagram/direct/ig_session.dart';
 import 'package:storize_instagram/governor/governor.dart';
-import 'package:storize_instagram/mapper/mapper.dart';
 import 'package:storize_instagram/page/hook_config.dart';
 import 'package:storize_instagram/page/hook_protocol.dart';
 import 'package:storize_instagram/page/inpage_script.dart';
@@ -44,7 +43,7 @@ const int inPageUnavailableStatus = 599;
 /// - **Governor.** The page load is one `run` with cost `pageLoad`. [query]
 ///   does not govern: the caller (`DirectExtractor` through [InPageHttp])
 ///   wraps each query in a `run` with cost `api`, so governed calls never
-///   nest. [loadProfile] is a governed page load (cost `pageLoad`).
+///   nest. [lookupProfileId] is a governed page load (cost `pageLoad`).
 /// - **Safety.** The hook (seen block) is installed at document start; the
 ///   app-wide WebView lease is held for the session's life; a login redirect,
 ///   a challenge or an HTTP error ends the session with the failure map.
@@ -508,17 +507,23 @@ final class InPageClient {
 
   // --------------------------------------------------------------- profile
 
-  /// The profile of [username] read from its profile page, in the same
-  /// session (the fallback of `resolveUser` for an account without posts).
-  /// One governed page load (cost `pageLoad`). The session must be open.
-  Future<Result<UserProfile>> loadProfile(String username) async {
+  /// The user id of [username], read from its profile page in the same
+  /// session (T-072; the way to look up an account with no posts). One
+  /// governed page load (cost `pageLoad`); the id comes from the page's inline
+  /// scripts, so no other request is made. The session must be open.
+  ///
+  /// `Err(TargetNotFound)` when the page says the account is not available or
+  /// has no profile id. A slow page is a `NetworkFailure` (it is not counted
+  /// as a lookup failure by the caller).
+  Future<Result<String>> lookupProfileId(String username) async {
     final session = _session;
-    if (session == null) return const Err(NetworkFailure());
+    final runner = _runner;
+    if (session == null || runner == null) return const Err(NetworkFailure());
     try {
-      return await _governor.run<Result<UserProfile>>(
+      return await _governor.run<Result<String>>(
         accountId: accountId,
         cost: RequestCost.pageLoad,
-        call: () => _navigateProfile(session, username),
+        call: () => _navigateForId(session, runner, username),
       );
     } on GovernorPaused catch (paused) {
       return Err(paused.toFailure());
@@ -534,65 +539,87 @@ final class InPageClient {
     }
   }
 
-  Future<Result<UserProfile>> _navigateProfile(
+  Future<Result<String>> _navigateForId(
     PageSession session,
+    InPageScriptRunner runner,
     String username,
   ) async {
-    final plan = PagePlans.profile(username);
-    final done = Completer<Result<UserProfile>>();
     _idle?.cancel();
     _inflight++;
-    _waiter = _Waiter(
-      onCapture: (capture) {
-        if (done.isCompleted || !plan.matches(capture)) return;
-        final failure = classifier.classify(
-          IgReply(status: capture.status, json: capture.json),
-        );
-        if (failure != null) {
-          done.complete(Err(failure));
-          return;
-        }
-        try {
-          final r = plan.parse(Node.root(capture.json, 'response'));
-          if (r != null) done.complete(r);
-        } on SchemaException catch (e) {
-          done.complete(Err(e.toFailure()));
-        }
-      },
-      onFailure: (f) {
-        if (!done.isCompleted) done.complete(Err(f));
-      },
-    );
+    final stopped = Completer<void>();
+    _loadStopped = stopped;
+    var timedOut = false;
     final timer = _timer(loadTimeout, () {
-      if (!done.isCompleted) {
-        done.complete(const Err(SchemaChanged('page_timeout')));
-      }
+      timedOut = true;
+      if (!stopped.isCompleted) stopped.complete();
     });
-    try {
-      session
-          .load(plan.url)
-          .then<void>(
-            (_) {},
-            onError: (Object _) {
-              if (!done.isCompleted) {
-                done.complete(const Err(UnknownFailure(null, 'load_failed')));
-              }
-            },
-          )
-          .ignore();
-      final r = await done.future;
+    Result<String> done(Result<String> r) {
       _log?.log(
         LogLevel.info,
         'inpage',
-        'op=resolveUser via=profile_page '
+        'op=resolveUser via=profile_id '
             '${r is Ok ? 'status=ok' : 'error=${r.failureOrNull.runtimeType}'}',
       );
       return r;
+    }
+
+    try {
+      try {
+        await session.load(PagePlans.profile(username).url);
+      } on Object {
+        return done(const Err(UnknownFailure(null, 'load_failed')));
+      }
+      await stopped.future;
+      // A 404 is about this profile only: it must not end the session.
+      final failure = _failure;
+      if (failure is TargetNotFound) {
+        _failure = null;
+        return done(Err(failure));
+      }
+      if (failure != null) return done(Err(failure));
+      if (timedOut) return done(const Err(NetworkFailure()));
+      // The inline scripts are there once the load stopped; one retry for a
+      // page that fills in late.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final Object? raw;
+        try {
+          raw = await runner
+              .callAsync(inPageProfileIdBody(script), const {})
+              .timeout(queryTimeout);
+        } on Object {
+          return done(const Err(UnknownFailure(null, 'call_failed')));
+        }
+        if (_failure != null) return done(Err(_failure!));
+        final id = raw is Map ? raw['id'] : null;
+        if (id is String && RegExp(r'^\d{1,25}$').hasMatch(id)) {
+          return done(await _waitReady(runner) ? Ok(id) : _unavailableId());
+        }
+        final error = raw is Map ? raw['error'] : null;
+        if (error == 'not_found') return done(const Err(TargetNotFound()));
+        if (attempt == 0) await _sleep(pollInterval);
+      }
+      return done(const Err(TargetNotFound()));
     } finally {
       timer.cancel();
-      _waiter = null;
       _inflight--;
       _touch();
+    }
+  }
+
+  Result<String> _unavailableId() {
+    _unavailable = true;
+    return const Err(UnknownFailure(null, inPageUnavailableReason));
+  }
+
+  /// Waits (bounded) until the page that was just loaded has its tokens.
+  Future<bool> _waitReady(InPageScriptRunner runner) async {
+    final deadline = _clock.now().add(readyTimeout);
+    while (true) {
+      final probe = await _probe(runner);
+      if (_failure != null) return false;
+      if (probe != null && probe.$1) return true;
+      if (!_clock.now().isBefore(deadline)) return false;
+      await _sleep(pollInterval);
     }
   }
 

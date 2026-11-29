@@ -238,6 +238,7 @@ class _TargetList extends ConsumerWidget {
         final target = targets[i];
         final paused = target.status == TargetStatus.paused;
         final pending = target.status == TargetStatus.pendingLookup;
+        final gaveUp = LookupFailures.isGaveUp(target);
         final l10n = AppLocalizations.of(context);
         // One grouped card: only the first and last rows round their outer
         // corners.
@@ -248,13 +249,19 @@ class _TargetList extends ConsumerWidget {
           status: checking && target.status == TargetStatus.active
               ? StorizeStatus.checking
               : _status(target.status),
-          statusLabel: pending ? l10n.tgtStatusPending : null,
-          note: _note(context, target),
+          statusLabel: pending
+              ? l10n.tgtStatusPending
+              : gaveUp
+              ? l10n.tgtStatusLookupFailed
+              : null,
+          note: gaveUp
+              ? l10n.tgtMetaLookupFailed(target.username)
+              : _note(context, target),
           checkedLine: _checkedLine(context, target, saved?[target.id]),
           expiringCount: expiring[target.id] ?? 0,
           onTap: () =>
               unawaited(context.push(Routes.targetDetailLocation(target.id))),
-          swipeAction: pending
+          swipeAction: pending || gaveUp
               ? null
               : TargetRowSwipeAction(
                   label: paused ? l10n.tgtActionResume : l10n.tgtActionPause,
