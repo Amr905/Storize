@@ -292,6 +292,26 @@ class ContentDao extends DatabaseAccessor<StorizeDatabase>
     ];
   }
 
+  /// Stories with a media file that is PENDING, DOWNLOADING or FAILED (FR-82),
+  /// except those removed before download. One row per story.
+  Selectable<ContentRow> unsavedStoriesQuery() => select(contents)
+    ..where(
+      (c) =>
+          c.kind.equalsValue(ContentKind.story) &
+          c.status.equalsValue(ContentStatus.removedBeforeDownload).not() &
+          existsQuery(
+            select(mediaFiles)..where(
+              (m) =>
+                  m.contentId.equalsExp(c.id) &
+                  m.status.isInValues(const [
+                    MediaFileStatus.pending,
+                    MediaFileStatus.downloading,
+                    MediaFileStatus.failed,
+                  ]),
+            ),
+          ),
+    );
+
   /// Content posted strictly before [cutoff], oldest first.
   Future<List<ContentWithMediaRows>> olderThan(DateTime cutoff) async =>
       _attachMedia(

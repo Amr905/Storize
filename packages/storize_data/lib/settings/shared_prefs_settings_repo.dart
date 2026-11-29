@@ -27,6 +27,10 @@ abstract final class SettingsKeys {
   /// Notify about login problems (bool).
   static const String notifyLogin = 'storize.notifyLogin';
 
+  /// Notify about stories about to expire unsaved (bool, FR-82). Absent means
+  /// on.
+  static const String notifyExpiring = 'storize.notifyExpiring';
+
   /// Retention in days (int), absent when content is kept forever.
   static const String retentionDays = 'storize.retentionDays';
 
@@ -75,6 +79,7 @@ abstract final class SettingsKeys {
     'notifyStories': notifyStories,
     'notifyPosts': notifyPosts,
     'notifyLogin': notifyLogin,
+    'notifyExpiring': notifyExpiring,
     'retentionDays': retentionDays,
     'appLockEnabled': appLockEnabled,
     'onboardingDone': onboardingDone,
@@ -206,6 +211,10 @@ final class SharedPrefsSettingsRepo implements SettingsRepo {
         stored[SettingsKeys.notifyLogin],
         defaults.notifyLogin,
       ),
+      notifyExpiring: _bool(
+        stored[SettingsKeys.notifyExpiring],
+        defaults.notifyExpiring,
+      ),
       retentionDays: _validRetention(stored[SettingsKeys.retentionDays]),
       appLockEnabled: _bool(
         stored[SettingsKeys.appLockEnabled],
@@ -256,6 +265,9 @@ final class SharedPrefsSettingsRepo implements SettingsRepo {
     }
     if (from.notifyLogin != to.notifyLogin) {
       await _prefs.setBool(SettingsKeys.notifyLogin, to.notifyLogin);
+    }
+    if (from.notifyExpiring != to.notifyExpiring) {
+      await _prefs.setBool(SettingsKeys.notifyExpiring, to.notifyExpiring);
     }
     if (from.retentionDays != to.retentionDays) {
       await _setOrRemoveInt(SettingsKeys.retentionDays, to.retentionDays);

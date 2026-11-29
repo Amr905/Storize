@@ -18,6 +18,11 @@ final discoveryRefreshProvider = Provider<Future<Object?> Function()?>(
   (ref) => null,
 );
 
+/// Runs the FR-82 expiry watch and shows its new alerts. Null when not wired
+/// (tests, background). It reads the database only, so calling it often costs
+/// no Instagram traffic; the dedupe lives in the use case.
+final expiryCheckProvider = Provider<Future<void> Function()?>((ref) => null);
+
 /// Calls [dbRefreshProvider] (and asks for a discovery refresh) when the app
 /// comes back to the foreground and every [interval] while it stays there, so
 /// background downloads appear.
@@ -50,6 +55,7 @@ class _ForegroundDbRefresherState extends ConsumerState<ForegroundDbRefresher>
     WidgetsBinding.instance.addObserver(this);
     _start();
     _refreshDiscovery();
+    _checkExpiry();
   }
 
   @override
@@ -80,6 +86,19 @@ class _ForegroundDbRefresherState extends ConsumerState<ForegroundDbRefresher>
     }
   }
 
+  /// Runs the expiry watch: at app open and on every resume. Never awaited
+  /// and never throws.
+  void _checkExpiry() {
+    try {
+      final check = ref.read(expiryCheckProvider);
+      if (check != null) {
+        unawaited(check().then<void>((_) {}, onError: (Object _) {}));
+      }
+    } on Object {
+      // Best effort.
+    }
+  }
+
   void _start() {
     _timer?.cancel();
     if (ref.read(dbRefreshProvider) == null) return;
@@ -91,6 +110,7 @@ class _ForegroundDbRefresherState extends ConsumerState<ForegroundDbRefresher>
     if (state == AppLifecycleState.resumed) {
       _refresh();
       _refreshDiscovery();
+      _checkExpiry();
       _start();
     } else if (state == AppLifecycleState.paused) {
       _timer?.cancel();

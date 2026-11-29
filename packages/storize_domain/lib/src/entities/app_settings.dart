@@ -105,6 +105,7 @@ final class AppSettings {
     this.notifyStories = true,
     this.notifyPosts = true,
     this.notifyLogin = true,
+    this.notifyExpiring = true,
     this.retentionDays,
     this.appLockEnabled = false,
     this.onboardingDone = false,
@@ -148,6 +149,10 @@ final class AppSettings {
 
   /// Notify about login problems.
   final bool notifyLogin;
+
+  /// Notify when a story that is not saved yet expires soon (FR-82). A problem
+  /// alert: it shows in every [notificationMode] while this is on.
+  final bool notifyExpiring;
 
   /// Delete content older than this many days, or null to keep forever
   /// (FR-54). The spec lists no fixed set, so any positive number is valid.
@@ -211,6 +216,7 @@ final class AppSettings {
     bool? notifyStories,
     bool? notifyPosts,
     bool? notifyLogin,
+    bool? notifyExpiring,
     Object? retentionDays = unset,
     bool? appLockEnabled,
     bool? onboardingDone,
@@ -229,6 +235,7 @@ final class AppSettings {
     notifyStories: notifyStories ?? this.notifyStories,
     notifyPosts: notifyPosts ?? this.notifyPosts,
     notifyLogin: notifyLogin ?? this.notifyLogin,
+    notifyExpiring: notifyExpiring ?? this.notifyExpiring,
     retentionDays: pick<int>(retentionDays, this.retentionDays),
     appLockEnabled: appLockEnabled ?? this.appLockEnabled,
     onboardingDone: onboardingDone ?? this.onboardingDone,
@@ -258,6 +265,7 @@ final class AppSettings {
           other.notifyStories == notifyStories &&
           other.notifyPosts == notifyPosts &&
           other.notifyLogin == notifyLogin &&
+          other.notifyExpiring == notifyExpiring &&
           other.retentionDays == retentionDays &&
           other.appLockEnabled == appLockEnabled &&
           other.onboardingDone == onboardingDone &&
@@ -278,6 +286,7 @@ final class AppSettings {
     notifyStories,
     notifyPosts,
     notifyLogin,
+    notifyExpiring,
     retentionDays,
     appLockEnabled,
     onboardingDone,

@@ -65,7 +65,7 @@ final class _Rig {
 
 void main() {
   group('channels (AC1)', () {
-    test('creates the seven channels with their importance', () async {
+    test('creates the eight channels with their importance', () async {
       final r = _Rig();
       await r.service.initialize();
 
@@ -79,6 +79,7 @@ void main() {
           'background': NotificationImportance.low,
           'export': NotificationImportance.normal,
           'daily_summary': NotificationImportance.low,
+          'expiring_stories': NotificationImportance.normal,
         },
       );
     });

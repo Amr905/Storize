@@ -54,7 +54,8 @@ abstract final class Routes {
   static String postLocation(int contentId) => PostLink(contentId).location;
 
   /// S-09.
-  static String targetDetailLocation(int targetId) => '/targets/$targetId';
+  static String targetDetailLocation(int targetId) =>
+      TargetLink(targetId).location;
 
   /// Save from link (FR-80). With [text] (a shared or copied link) the
   /// screen looks it up at once.

@@ -30,7 +30,11 @@ final class FlutterLocalNotificationsPort implements NotificationPort {
       .catchError((Object _) {});
 
   void _onResponse(NotificationResponse response) {
-    final payload = response.payload;
+    // A button reports its own `storize://` link as the action id.
+    final action = response.actionId;
+    final payload = (action != null && action.startsWith('storize://'))
+        ? action
+        : response.payload;
     if (payload != null && payload.isNotEmpty && !_taps.isClosed) {
       _taps.add(payload);
     }
@@ -84,6 +88,14 @@ final class FlutterLocalNotificationsPort implements NotificationPort {
             groupKey: request.groupKey,
             setAsGroupSummary: request.isGroupSummary,
             silent: request.silent,
+            actions: [
+              for (final a in request.actions)
+                AndroidNotificationAction(
+                  a.payload,
+                  a.label,
+                  showsUserInterface: true,
+                ),
+            ],
           ),
         ),
       );
@@ -107,7 +119,11 @@ final class FlutterLocalNotificationsPort implements NotificationPort {
     try {
       final details = await _plugin.getNotificationAppLaunchDetails();
       if (details?.didNotificationLaunchApp != true) return null;
-      final payload = details?.notificationResponse?.payload;
+      final response = details?.notificationResponse;
+      final action = response?.actionId;
+      final payload = (action != null && action.startsWith('storize://'))
+          ? action
+          : response?.payload;
       return (payload == null || payload.isEmpty) ? null : payload;
     } on Object {
       return null;

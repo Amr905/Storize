@@ -175,6 +175,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               switchValue: s.notifyLogin,
               onChanged: (on) => unawaited(actions.setNotifyLogin(on: on)),
             ),
+            // A problem alert (FR-82): shown in every mode.
+            SettingRow.toggle(
+              title: l10n.setNotifyExpiring,
+              subtitle: l10n.setNotifyExpiringHint,
+              switchValue: s.notifyExpiring,
+              onChanged: (on) => unawaited(actions.setNotifyExpiring(on: on)),
+            ),
           ],
         ),
         KeyedSubtree(

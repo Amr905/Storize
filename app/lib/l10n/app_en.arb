@@ -2196,5 +2196,28 @@
   "setRequestPaceNormal": "Normal",
   "@setRequestPaceNormal": {"description": "Request pace option: 150 requests an hour."},
   "setRequestPaceFast": "Fast",
-  "@setRequestPaceFast": {"description": "Request pace option: the quickest, 300 requests an hour. The default."}
+  "@setRequestPaceFast": {"description": "Request pace option: the quickest, 300 requests an hour. The default."},
+  "ntfChannelExpiring": "Stories about to expire",
+  "@ntfChannelExpiring": {"description": "Notification channel name for the FR-82 alert about stories that expire soon and are not saved yet."},
+  "ntfExpiringStories": "{count, plural, one{1 story from @{username} expires soon and isn't saved yet} other{{count} stories from @{username} expire soon and aren't saved yet}}",
+  "@ntfExpiringStories": {
+    "description": "FR-82 notification text: stories of one account that expire within 2 hours and are not saved yet.",
+    "placeholders": {"count": {"type": "int"}, "username": {"type": "String"}}
+  },
+  "ntfActionCheckNow": "Check now",
+  "@ntfActionCheckNow": {"description": "Action button on the FR-82 expiring-stories notification: opens the app and checks that account now."},
+  "setNotifyExpiring": "Expiring stories",
+  "@setNotifyExpiring": {"description": "S-12 notification switch (FR-82): alert when a story that is not saved yet is about to expire."},
+  "setNotifyExpiringHint": "Alert when a story expires within 2 hours and isn't saved yet.",
+  "@setNotifyExpiringHint": {"description": "S-12 helper text under the Expiring stories switch."},
+  "tgtExpiringBadge": "{count} expiring",
+  "@tgtExpiringBadge": {
+    "description": "Pill on an account row and on the account header: how many of its stories expire soon and are not saved yet (FR-82).",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "tgtExpiringHint": "{count, plural, one{1 story expires within 2 hours and isn't saved yet} other{{count} stories expire within 2 hours and aren't saved yet}}",
+  "@tgtExpiringHint": {
+    "description": "Tooltip and screen-reader label of the expiring pill (FR-82).",
+    "placeholders": {"count": {"type": "int"}}
+  }
 }

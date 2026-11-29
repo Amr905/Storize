@@ -155,6 +155,17 @@ final class DriftContentRepo implements ContentRepo {
       (await _dao.olderThan(cutoff)).map(_toContentWithMedia).toList();
 
   @override
+  Future<List<UnsavedStory>> unsavedStories() async => [
+    for (final r in await _dao.unsavedStoriesQuery().get()) _toUnsaved(r),
+  ];
+
+  @override
+  Stream<List<UnsavedStory>> watchUnsavedStories() => _dao
+      .unsavedStoriesQuery()
+      .watch()
+      .map((rows) => [for (final r in rows) _toUnsaved(r)]);
+
+  @override
   Future<Map<int, int>> storageBytesByTarget() => _dao.storageBytesByTarget();
 
   @override
@@ -176,6 +187,13 @@ final class DriftContentRepo implements ContentRepo {
     );
   }
 }
+
+UnsavedStory _toUnsaved(ContentRow r) => UnsavedStory(
+  contentId: r.id,
+  targetId: r.targetId,
+  postedAt: r.postedAt,
+  expiresAt: r.expiresAt,
+);
 
 ContentWithMedia _toContentWithMedia(ContentWithMediaRows r) =>
     ContentWithMedia(_toContent(r.content), r.media.map(_toMediaFile).toList());

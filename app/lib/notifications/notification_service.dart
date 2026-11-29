@@ -29,6 +29,9 @@ abstract final class NotificationChannels {
 
   /// The FR-78 daily summary (low importance, its own channel).
   static const String dailySummary = 'daily_summary';
+
+  /// FR-82: unsaved stories that expire soon (default importance).
+  static const String expiringStories = 'expiring_stories';
 }
 
 /// Fixed notification ids. Per-target ids sit above [targetBase].
@@ -56,6 +59,14 @@ abstract final class NotificationIds {
 
   /// First id of the per-target notifications.
   static const int targetBase = 1000;
+
+  /// First id of the FR-82 expiring-stories notifications, one per target.
+  /// The range (2^30 up to 2^31 - 1) never meets the [forTarget] ids.
+  static const int expiringBase = 0x40000000;
+
+  /// The id of the expiring-stories notification of [targetId].
+  static int expiringForTarget(int targetId) =>
+      expiringBase + (targetId & 0x3fffffff);
 
   /// The id of the notification of [targetId] and [kind] (one per target and
   /// kind, so a newer run replaces the older one).
@@ -139,6 +150,11 @@ final class NotificationService implements TaskNotifier {
       id: NotificationChannels.dailySummary,
       name: _strings.ntfChannelDailySummary,
       importance: NotificationImportance.low,
+    ),
+    NotificationChannelSpec(
+      id: NotificationChannels.expiringStories,
+      name: _strings.ntfChannelExpiring,
+      importance: NotificationImportance.normal,
     ),
   ];
 
@@ -297,6 +313,42 @@ final class NotificationService implements TaskNotifier {
     if (c.highlights == 0 || (c.stories == 0 && c.posts == 0)) return base;
     return base + _strings.ntfDailySummaryHighlightsSuffix(c.highlights);
   }
+
+  @override
+  Future<void> expiringStories(List<ExpiryAlert> alerts) async {
+    try {
+      if (alerts.isEmpty) return;
+      // A problem alert: it shows in every notification mode. Only its own
+      // switch turns it off.
+      if (!(await _settings.get()).notifyExpiring) return;
+      if (!await _port.areEnabled()) return;
+      for (final alert in alerts) {
+        final username = await _lookups.usernameOf(alert.targetId);
+        if (username == null) continue;
+        await _port.show(
+          NotificationRequest(
+            id: NotificationIds.expiringForTarget(alert.targetId),
+            channelId: NotificationChannels.expiringStories,
+            title: _strings.ntfExpiringStories(alert.count, username),
+            payload: expiringPayload(alert.targetId),
+            actions: [
+              NotificationActionSpec(
+                payload: expiringPayload(alert.targetId, checkNow: true),
+                label: _strings.ntfActionCheckNow,
+              ),
+            ],
+          ),
+        );
+      }
+    } on Object catch (error) {
+      _logFailure('expiring', error);
+    }
+  }
+
+  /// The payload of an expiring-stories notification: the account page, or
+  /// with [checkNow] the same page starting a foreground Check now.
+  static String expiringPayload(int targetId, {bool checkNow = false}) =>
+      'storize://target/$targetId${checkNow ? '?checkNow=1' : ''}';
 
   @override
   Future<void> sessionChanged(AccountStatus status) async {

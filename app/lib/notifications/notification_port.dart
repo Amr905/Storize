@@ -36,6 +36,19 @@ final class NotificationChannelSpec {
   final NotificationImportance importance;
 }
 
+/// A button on a notification (FR-82 "Check now"). Tapping it opens the app.
+final class NotificationActionSpec {
+  /// Creates an action.
+  const NotificationActionSpec({required this.payload, required this.label});
+
+  /// The `storize://` URI opened when the button is tapped. It is also the
+  /// action id the platform reports back, so the tap needs no lookup table.
+  final String payload;
+
+  /// The button text (already localised).
+  final String label;
+}
+
 /// One notification to show. Carries no plugin types.
 final class NotificationRequest {
   /// Creates a request.
@@ -47,6 +60,7 @@ final class NotificationRequest {
     this.groupKey,
     this.isGroupSummary = false,
     this.silent = false,
+    this.actions = const [],
   });
 
   /// The notification id. The same id replaces the earlier notification.
@@ -69,6 +83,9 @@ final class NotificationRequest {
 
   /// True for a notification without sound or vibration.
   final bool silent;
+
+  /// Buttons under the text. Each opens the app at its own payload.
+  final List<NotificationActionSpec> actions;
 }
 
 /// The operations the service needs from the notification plugin.

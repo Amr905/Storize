@@ -2675,4 +2675,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setRequestPaceFast => 'Fast';
+
+  @override
+  String get ntfChannelExpiring => 'Stories about to expire';
+
+  @override
+  String ntfExpiringStories(int count, String username) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stories from @$username expire soon and aren\'t saved yet',
+      one: '1 story from @$username expires soon and isn\'t saved yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ntfActionCheckNow => 'Check now';
+
+  @override
+  String get setNotifyExpiring => 'Expiring stories';
+
+  @override
+  String get setNotifyExpiringHint =>
+      'Alert when a story expires within 2 hours and isn\'t saved yet.';
+
+  @override
+  String tgtExpiringBadge(int count) {
+    return '$count expiring';
+  }
+
+  @override
+  String tgtExpiringHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stories expire within 2 hours and aren\'t saved yet',
+      one: '1 story expires within 2 hours and isn\'t saved yet',
+    );
+    return '$_temp0';
+  }
 }

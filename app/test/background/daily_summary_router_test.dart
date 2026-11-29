@@ -36,6 +36,9 @@ final class _Notifier implements TaskNotifier {
   Future<void> sessionChanged(AccountStatus status) async {}
 
   @override
+  Future<void> expiringStories(List<ExpiryAlert> alerts) async {}
+
+  @override
   Future<void> storageFull() async {}
 
   @override

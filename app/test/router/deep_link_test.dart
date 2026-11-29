@@ -24,6 +24,28 @@ void main() {
       expect(p('storize://account')!.location, '/account');
     });
 
+    test('target (FR-82): the account, and with checkNow', () {
+      final plain = p('storize://target/5')! as TargetLink;
+      expect(plain.targetId, 5);
+      expect(plain.checkNow, isFalse);
+      expect(plain.location, '/targets/5');
+      final check = p('storize://target/5?checkNow=1')! as TargetLink;
+      expect(check.checkNow, isTrue);
+      expect(check.location, '/targets/5?checkNow=1');
+      expect(p('storize://target/5?checkNow=0')!.location, '/targets/5');
+    });
+
+    test('target with a bad id falls back to the library', () {
+      for (final bad in [
+        'storize://target',
+        'storize://target/x',
+        'storize://target/0',
+        'storize://target/1/2',
+      ]) {
+        expect(p(bad), isA<LibraryLink>(), reason: bad);
+      }
+    });
+
     test('library with filters', () {
       final link = p('storize://library?kind=posts&target=5')! as LibraryLink;
       expect(link.kind, ContentKind.post);

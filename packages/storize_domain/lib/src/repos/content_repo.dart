@@ -75,12 +75,68 @@ final class SavedCounts {
       'highlights: $highlights, accounts: $accounts)';
 }
 
+/// A story with at least one media file that is not saved yet: still
+/// pending, being downloaded, or failed (FR-82). Carries only what the expiry
+/// watch needs.
+@immutable
+final class UnsavedStory {
+  /// Creates the row.
+  const UnsavedStory({
+    required this.contentId,
+    required this.targetId,
+    required this.postedAt,
+    this.expiresAt,
+  });
+
+  /// How long a story lives after it was posted.
+  static const Duration lifetime = Duration(hours: 24);
+
+  /// The content ID.
+  final int contentId;
+
+  /// The owning target.
+  final int targetId;
+
+  /// When it was posted (UTC).
+  final DateTime postedAt;
+
+  /// The stored expiry (UTC), when Instagram gave one.
+  final DateTime? expiresAt;
+
+  /// When it expires: the stored time, else [postedAt] plus [lifetime].
+  DateTime get expiry => expiresAt ?? postedAt.add(lifetime);
+
+  @override
+  bool operator ==(Object other) =>
+      other is UnsavedStory &&
+      other.contentId == contentId &&
+      other.targetId == targetId &&
+      other.postedAt == postedAt &&
+      other.expiresAt == expiresAt;
+
+  @override
+  int get hashCode => Object.hash(contentId, targetId, postedAt, expiresAt);
+
+  @override
+  String toString() =>
+      'UnsavedStory(contentId: $contentId, '
+      'targetId: $targetId)';
+}
+
 /// Access to stories, posts and their media files (tables `content` and
 /// `media_file`).
 abstract interface class ContentRepo {
   /// Counts the items that got at least one file with status DONE whose
   /// `downloaded_at` is at or after [since] (UTC). Makes no Instagram call.
   Future<SavedCounts> savedSince(DateTime since);
+
+  /// The stories that have a media file with status PENDING, DOWNLOADING or
+  /// FAILED (FR-82), except those gone before download. Makes no Instagram
+  /// call.
+  Future<List<UnsavedStory>> unsavedStories();
+
+  /// Like [unsavedStories], and emits again after every change.
+  Stream<List<UnsavedStory>> watchUnsavedStories();
 
   /// Emits the library now and after every change.
   ///

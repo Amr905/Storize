@@ -1,5 +1,6 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
+import 'package:storize_app/features/targets/expiring_badge.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
 import 'package:storize_app/ui/ui.dart';
 
@@ -15,6 +16,7 @@ class TargetListRow extends StatelessWidget {
     this.statusLabel,
     this.note,
     this.checkedLine,
+    this.expiringCount = 0,
     this.onTap,
     this.swipeAction,
     super.key,
@@ -37,6 +39,10 @@ class TargetListRow extends StatelessWidget {
 
   /// Third line.
   final String? checkedLine;
+
+  /// Stories that expire soon and are not saved (FR-82). Shows a pill when
+  /// above zero.
+  final int expiringCount;
 
   /// Row tapped.
   final VoidCallback? onTap;
@@ -104,6 +110,13 @@ class TargetListRow extends StatelessWidget {
                           DotStatusBadge(status: status, label: statusLabel),
                         ],
                       ),
+                      if (expiringCount > 0) ...[
+                        const SizedBox(height: StorizeSpacing.s4),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: ExpiringBadge(count: expiringCount),
+                        ),
+                      ],
                       const SizedBox(height: StorizeSpacing.s4),
                       Wrap(
                         spacing: StorizeSpacing.s12,

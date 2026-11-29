@@ -4144,6 +4144,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Fast'**
   String get setRequestPaceFast;
+
+  /// Notification channel name for the FR-82 alert about stories that expire soon and are not saved yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories about to expire'**
+  String get ntfChannelExpiring;
+
+  /// FR-82 notification text: stories of one account that expire within 2 hours and are not saved yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 story from @{username} expires soon and isn\'t saved yet} other{{count} stories from @{username} expire soon and aren\'t saved yet}}'**
+  String ntfExpiringStories(int count, String username);
+
+  /// Action button on the FR-82 expiring-stories notification: opens the app and checks that account now.
+  ///
+  /// In en, this message translates to:
+  /// **'Check now'**
+  String get ntfActionCheckNow;
+
+  /// S-12 notification switch (FR-82): alert when a story that is not saved yet is about to expire.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring stories'**
+  String get setNotifyExpiring;
+
+  /// S-12 helper text under the Expiring stories switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert when a story expires within 2 hours and isn\'t saved yet.'**
+  String get setNotifyExpiringHint;
+
+  /// Pill on an account row and on the account header: how many of its stories expire soon and are not saved yet (FR-82).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} expiring'**
+  String tgtExpiringBadge(int count);
+
+  /// Tooltip and screen-reader label of the expiring pill (FR-82).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 story expires within 2 hours and isn\'t saved yet} other{{count} stories expire within 2 hours and aren\'t saved yet}}'**
+  String tgtExpiringHint(int count);
 }
 
 class _AppLocalizationsDelegate

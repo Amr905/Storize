@@ -57,6 +57,68 @@ void runContentRepoContract(RepoHarness Function() create) {
     });
   });
 
+  group('unsavedStories (FR-82)', () {
+    test('lists stories with pending, downloading or failed media', () async {
+      final a = await add(aContent(t1, remoteId: 'a'));
+      final b = await add(aContent(t1, remoteId: 'b'), [
+        aMedia(status: MediaFileStatus.downloading),
+      ]);
+      final c = await add(aContent(t2, remoteId: 'c'), [
+        aMedia(status: MediaFileStatus.failed),
+      ]);
+      await add(aContent(t1, remoteId: 'done', status: ContentStatus.done), [
+        aMedia(status: MediaFileStatus.done),
+      ]);
+      await add(aContent(t1, remoteId: 'p', kind: ContentKind.post));
+      await add(
+        aContent(
+          t1,
+          remoteId: 'gone',
+          status: ContentStatus.removedBeforeDownload,
+        ),
+      );
+      final rows = await repo.unsavedStories();
+      expect(rows.map((r) => r.contentId).toSet(), {a, b, c});
+      expect(rows.firstWhere((r) => r.contentId == c).targetId, t2);
+    });
+
+    test(
+      'one row per story with several unsaved slides; postedAt kept',
+      () async {
+        final id = await add(aContent(t1, postedAt: t0), [
+          aMedia(),
+          aMedia(slideIndex: 1),
+        ]);
+        final rows = await repo.unsavedStories();
+        expect(rows, hasLength(1));
+        expect(rows.single.contentId, id);
+        expect(rows.single.postedAt, t0);
+        expect(rows.single.expiry, t0.add(const Duration(hours: 24)));
+      },
+    );
+
+    test(
+      'a saved file removes the story; the watch emits the change',
+      () async {
+        final id = await add(aContent(t1));
+        final seen = <int>[];
+        final sub = repo.watchUnsavedStories().listen(
+          (r) => seen.add(r.length),
+        );
+        await pumpEventQueue();
+        final media = (await repo.getById(id))!.media.single;
+        await repo.updateMediaFile(
+          media.copyWith(status: MediaFileStatus.done),
+        );
+        await pumpEventQueue(times: 200);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await sub.cancel();
+        expect(seen.first, 1);
+        expect(seen.last, 0);
+      },
+    );
+  });
+
   group('insertIfNew', () {
     test('stores content and media; ids are assigned and linked', () async {
       final result = await repo.insertIfNew(aFullContent(t1), [
