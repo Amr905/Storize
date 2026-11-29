@@ -179,42 +179,86 @@ void main() {
       expect(rig.http.requests, isEmpty);
     });
 
-    test('an account without posts: profile page, same session', () async {
-      final rig = InPageRig(
-        handler: (n, v) => script(emptyPosts()),
-      );
-      rig.driver.onLoad = (s, url) {
-        s.controller.add(const LoadStopEvent());
-        if (url.path == '/${p.fakeUser}/') {
-          s.controller.add(
-            p.hookResponse(p.realProfile(), name: p.profileName),
-          );
-        }
-      };
-      final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
-      expect(r, isA<Ok<RemoteUser>>());
-      expect(rig.driver.sessions, hasLength(1));
-      expect(rig.driver.sessions.single.loads.map((u) => u.path), [
-        '/',
-        '/${p.fakeUser}/',
-      ]);
-      expect(rig.http.requests, isEmpty);
-    });
+    test(
+      'an account without posts: id from the page, then the query',
+      () async {
+        final rig = InPageRig(
+          handler: (n, v) => n == 'PolarisProfilePageContentQuery'
+              ? script(p.realProfile())
+              : script(emptyPosts()),
+        );
+        final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
+        expect(r, isA<Ok<RemoteUser>>());
+        final s = rig.driver.sessions.single;
+        expect(s.loads.map((u) => u.path), ['/', '/${p.fakeUser}/']);
+        expect(s.profileIdCalls, 1);
+        expect(s.queries, [
+          'PolarisProfilePostsQuery',
+          'PolarisProfilePageContentQuery',
+        ]);
+        expect(rig.http.requests, isEmpty);
+      },
+    );
 
-    test('a private or missing profile keeps the existing failure', () async {
+    test('a profile page that is not available is TargetNotFound', () async {
       final rig = InPageRig(handler: (n, v) => script(emptyPosts()));
-      rig.driver.onLoad = (s, url) {
-        s.controller.add(const LoadStopEvent());
-        if (url.path == '/${p.fakeUser}/') {
-          s.controller.add(
-            p.hookResponse({
-              'data': {'user': null},
-            }, name: p.profileName),
-          );
-        }
-      };
+      rig.driver.profileId = (_) => {'error': 'not_found'};
       final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
       expect(r.failureOrNull, isA<TargetNotFound>());
+    });
+
+    test('a page without a profile id is TargetNotFound', () async {
+      final rig = InPageRig(handler: (n, v) => script(emptyPosts()));
+      rig.driver.profileId = (_) => {'error': 'missing'};
+      final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
+      expect(r.failureOrNull, isA<TargetNotFound>());
+      expect(rig.driver.sessions.single.profileIdCalls, 2);
+    });
+
+    test('data.user null is TargetNotFound', () async {
+      final rig = InPageRig(
+        handler: (n, v) => n == 'PolarisProfilePageContentQuery'
+            ? script({
+                'data': {'user': null},
+              })
+            : script(emptyPosts()),
+      );
+      final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
+      expect(r.failureOrNull, isA<TargetNotFound>());
+    });
+
+    test('a private account not followed maps with its flags', () async {
+      final body = p.realProfile();
+      final user = (body['data']! as Map)['user']! as Map;
+      user['is_private'] = true;
+      user['friendship_status'] = {'following': false, 'blocking': false};
+      final rig = InPageRig(
+        handler: (n, v) => n == 'PolarisProfilePageContentQuery'
+            ? script(body)
+            : script(emptyPosts()),
+      );
+      final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
+      final u = (r as Ok<RemoteUser>).value;
+      expect(u.isPrivate, isTrue);
+      expect(u.followedByViewer, isFalse);
+    });
+
+    test('posts with items keep the cheap path: no page load', () async {
+      final rig = InPageRig(handler: _answer);
+      final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
+      expect(r, isA<Ok<RemoteUser>>());
+      expect(rig.driver.sessions.single.loads, hasLength(1));
+      expect(rig.driver.sessions.single.profileIdCalls, 0);
+    });
+
+    test('the id of another profile (username mismatch) is refused', () async {
+      final rig = InPageRig(
+        handler: (n, v) => n == 'PolarisProfilePageContentQuery'
+            ? script(p.realProfile(username: 'someone_else'))
+            : script(emptyPosts()),
+      );
+      final r = await rig.run(rig.platform.resolveUser(p.fakeUser));
+      expect(r.failureOrNull, isA<UnknownFailure>());
     });
   });
 

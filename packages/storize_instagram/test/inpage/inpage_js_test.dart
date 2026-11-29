@@ -108,4 +108,27 @@ void main() {
     expect((res['ready_nocookie'] as Map)['ready'], isFalse);
     expect((res['ready_notoken'] as Map)['ready'], isFalse);
   }, skip: noNode);
+
+  group('profile id helper (T-072)', () {
+    test('finds profile_id, else page_id; digits only', () {
+      expect(res['pid_profile_id'], {'id': '1234567890'});
+      expect(res['pid_page_id'], {'id': '777'});
+      expect(res['pid_prefers_profile_id'], {'id': '6'});
+    }, skip: noNode);
+
+    test('rejects non-digits and over-long ids', () {
+      expect(res['pid_non_digits'], {'error': 'missing'});
+      expect(res['pid_too_long'], {'error': 'missing'});
+    }, skip: noNode);
+
+    test('missing id and the not-available page', () {
+      expect(res['pid_missing'], {'error': 'missing'});
+      expect(res['pid_no_scripts'], {'error': 'missing'});
+      expect(res['pid_not_available'], {'error': 'not_found'});
+    }, skip: noNode);
+
+    test('PolarisProfilePageContentQuery is allowlisted', () {
+      expect((res['pid_query_allowed'] as Map)['status'], 200);
+    }, skip: noNode);
+  });
 }

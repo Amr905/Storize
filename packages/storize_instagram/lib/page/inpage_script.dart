@@ -10,6 +10,7 @@ const Set<String> inPageQueryAllowlist = {
   'PolarisStoriesV3ReelPageStandaloneQuery',
   'PolarisProfileStoryHighlightsTrayContentQuery',
   'PolarisPostRootQuery',
+  'PolarisProfilePageContentQuery',
 };
 
 /// Whether [name] may be run in the page: on the allowlist and without
@@ -40,3 +41,8 @@ String inPageReadyBody(String scriptSource) =>
 /// The function body of one query; `name` and `varsJson` are arguments.
 String inPageQueryBody(String scriptSource) =>
     '$scriptSource\nreturn await __storizeQuery(name, varsJson);';
+
+/// The function body that reads the profile id of the open profile page
+/// (T-072). The script returns only digits or an error code.
+String inPageProfileIdBody(String scriptSource) =>
+    '$scriptSource\nreturn __storizeProfileId();';

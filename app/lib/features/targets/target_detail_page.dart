@@ -88,7 +88,10 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
         .length;
     final loaded = contentAsync.hasValue;
     final paused = target.status == TargetStatus.paused;
-    final pending = target.status == TargetStatus.pendingLookup;
+    final waiting = target.status == TargetStatus.pendingLookup;
+    final gaveUp = LookupFailures.isGaveUp(target);
+    // Neither has a real account yet: no preview, check or pause.
+    final pending = waiting || gaveUp;
 
     return Scaffold(
       appBar: AppBar(
@@ -135,7 +138,11 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
           _Header(
             target: target,
             status: status,
-            statusLabel: pending ? l10n.tdtStatusPending : null,
+            statusLabel: waiting
+                ? l10n.tdtStatusPending
+                : gaveUp
+                ? l10n.tgtStatusLookupFailed
+                : null,
           ),
           const SizedBox(height: StorizeSpacing.s16),
           Row(
@@ -165,7 +172,33 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
             ],
           ),
           const SizedBox(height: StorizeSpacing.s16),
-          if (_explanation(context, target) case final text?)
+          if (gaveUp)
+            _StatusCard(
+              status: status,
+              title: l10n.tdtLookupFailedTitle(target.username),
+              text: _lookupReason(l10n, target),
+              actions: [
+                FilledButton.tonal(
+                  onPressed: _retrying
+                      ? null
+                      : () => unawaited(_retryLookup(target)),
+                  child: Text(
+                    _retrying ? l10n.tdtLookupRetrying : l10n.tdtLookupTryAgain,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => unawaited(
+                    _remove(
+                      target,
+                      storyCount: storyCount,
+                      postCount: postCount,
+                    ),
+                  ),
+                  child: Text(l10n.tdtRemove),
+                ),
+              ],
+            )
+          else if (_explanation(context, target) case final text?)
             _StatusCard(status: status, text: text),
           _EditRow(
             label: l10n.tdtCategoryLabel,
@@ -549,6 +582,27 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
     };
   }
 
+  static String _lookupReason(AppLocalizations l10n, Target target) =>
+      target.statusReason == LookupFailures.reasonSchema
+      ? l10n.tdtLookupFailedSchema
+      : l10n.tdtLookupFailedUnknown;
+
+  bool _retrying = false;
+
+  /// "Try again": resets the failed attempts and looks the account up now.
+  Future<void> _retryLookup(Target target) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _retrying = true);
+    try {
+      await ref.read(retryLookupProvider)(target.id);
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.tgtUpdateFailed)));
+    } finally {
+      if (mounted) setState(() => _retrying = false);
+    }
+  }
+
   String _errorText(BuildContext context, Target target) {
     final l10n = AppLocalizations.of(context);
     final reason = target.statusReason?.trim();
@@ -654,10 +708,17 @@ class _Header extends StatelessWidget {
 }
 
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.status, required this.text});
+  const _StatusCard({
+    required this.status,
+    required this.text,
+    this.title,
+    this.actions = const [],
+  });
 
   final StorizeStatus status;
   final String text;
+  final String? title;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -679,10 +740,26 @@ class _StatusCard extends StatelessWidget {
               ),
               const SizedBox(width: StorizeSpacing.s12),
               Expanded(
-                child: Text(
-                  text,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: tone.onContainer),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title != null)
+                      Text(
+                        title!,
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(color: tone.onContainer),
+                      ),
+                    Text(
+                      text,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: tone.onContainer),
+                    ),
+                    if (actions.isNotEmpty)
+                      Wrap(
+                        spacing: StorizeSpacing.s8,
+                        children: actions,
+                      ),
+                  ],
                 ),
               ),
             ],

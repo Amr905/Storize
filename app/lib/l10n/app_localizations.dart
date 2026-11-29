@@ -2339,6 +2339,54 @@ abstract class AppLocalizations {
   /// **'Waiting to look up'**
   String get tgtStatusPending;
 
+  /// S-07 row chip for an account Storize gave up looking up (T-072).
+  ///
+  /// In en, this message translates to:
+  /// **'Look-up failed'**
+  String get tgtStatusLookupFailed;
+
+  /// S-07 row note for an account the look-up gave up on.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t look up @{username}'**
+  String tgtMetaLookupFailed(String username);
+
+  /// S-09 card title when the look-up gave up (T-072).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t look up @{username}'**
+  String tdtLookupFailedTitle(String username);
+
+  /// S-09 reason: the reply had an unexpected shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram showed this account\'s page in a way Storize doesn\'t understand yet.'**
+  String get tdtLookupFailedSchema;
+
+  /// S-09 reason: another failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Storize could not read this account\'s profile from Instagram.'**
+  String get tdtLookupFailedUnknown;
+
+  /// S-09 button: reset the failed attempts and look the account up now.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tdtLookupTryAgain;
+
+  /// S-09 button label while the retry runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up...'**
+  String get tdtLookupRetrying;
+
+  /// Failure reason on S-24: the account look-up gave up.
+  ///
+  /// In en, this message translates to:
+  /// **'couldn\'t look up this account'**
+  String get hltReasonLookupFailed;
+
   /// S-09 chip and status card text for a target that is saved but not looked up yet (FR-73).
   ///
   /// In en, this message translates to:

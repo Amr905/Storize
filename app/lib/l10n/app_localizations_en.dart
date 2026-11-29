@@ -1379,6 +1379,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tgtStatusPending => 'Waiting to look up';
 
   @override
+  String get tgtStatusLookupFailed => 'Look-up failed';
+
+  @override
+  String tgtMetaLookupFailed(String username) {
+    return 'Couldn\'t look up @$username';
+  }
+
+  @override
+  String tdtLookupFailedTitle(String username) {
+    return 'Couldn\'t look up @$username';
+  }
+
+  @override
+  String get tdtLookupFailedSchema =>
+      'Instagram showed this account\'s page in a way Storize doesn\'t understand yet.';
+
+  @override
+  String get tdtLookupFailedUnknown =>
+      'Storize could not read this account\'s profile from Instagram.';
+
+  @override
+  String get tdtLookupTryAgain => 'Try again';
+
+  @override
+  String get tdtLookupRetrying => 'Looking up...';
+
+  @override
+  String get hltReasonLookupFailed => 'couldn\'t look up this account';
+
+  @override
   String get tdtStatusPending => 'Waiting to look up';
 
   @override

@@ -11,8 +11,8 @@ import 'package:storize_model/storize_model.dart';
 /// the page adds the `doc_id`, tokens and cookies itself.
 ///
 /// Answers the same neutral values as `GraphqlTransport` (shared mappers).
-/// `userById` and `viewer` need queries that are not allowed in the page and
-/// give `UnknownFailure('inpage_unsupported')`.
+/// `viewer` needs a query that is not allowed in the page and gives
+/// `UnknownFailure('inpage_unsupported')`.
 final class InPageTransport implements IgTransport, LinkTransport {
   /// Creates the transport.
   const InPageTransport({
@@ -73,9 +73,20 @@ final class InPageTransport implements IgTransport, LinkTransport {
     (body) => mapper.graphqlHighlightWithOwner(body, highlightId),
   );
 
+  /// The profile header by user id (T-072): works for an account with no
+  /// posts and for a private one (`is_private`, `friendship_status`).
   @override
   Future<Result<UserProfile>> userById(String userId, IgCall call) async =>
-      const Err(_unsupported);
+      profileOrNotFound(
+        await callAndParse<UserProfile?>(
+          call,
+          _request('PolarisProfilePageContentQuery', {
+            'id': userId,
+            'enable_integrity_filters': true,
+          }),
+          (body) => mapper.graphqlProfile(body).$1,
+        ),
+      );
 
   @override
   Future<Result<Viewer>> viewer(String ownUserId, IgCall call) async =>
