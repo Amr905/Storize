@@ -2994,11 +2994,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String stgBarA11y(int percent) {
-    return '$percent percent of the largest account';
-  }
-
-  @override
   String get stgKeepFollow => 'Follow global';
 
   @override
@@ -3154,4 +3149,142 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$done $_temp0 because the copies changed or deleting would remove the last copy.';
   }
+
+  @override
+  String get setSectionBackup => 'Backup and restore';
+
+  @override
+  String get bkpExportRow => 'Export backup';
+
+  @override
+  String get bkpExportHint =>
+      'Accounts and settings in one file. No downloads, login or PIN.';
+
+  @override
+  String get bkpRestoreRow => 'Restore from file';
+
+  @override
+  String get bkpRestoreHint =>
+      'Adds accounts you do not track yet. Accounts you already track stay as they are.';
+
+  @override
+  String get bkpExportTitle => 'Export backup';
+
+  @override
+  String get bkpExportBody =>
+      'The file lists your accounts, their options and your settings. It has no downloads, cookies, passwords or PIN.';
+
+  @override
+  String get bkpShare => 'Share';
+
+  @override
+  String get bkpSave => 'Save to Downloads';
+
+  @override
+  String get bkpSaved => 'Backup saved';
+
+  @override
+  String get bkpUnavailable =>
+      'No app on your phone can handle this. Try again later.';
+
+  @override
+  String get bkpFailed => 'Could not finish. Try again.';
+
+  @override
+  String get bkpErrNotBackup => 'This file is not a Storize backup.';
+
+  @override
+  String get bkpErrVersion => 'This file has no valid version number.';
+
+  @override
+  String get bkpErrNewer =>
+      'This backup was made by a newer version of Storize. Update the app and try again.';
+
+  @override
+  String get bkpErrTooLarge => 'This file is too big to be a backup.';
+
+  @override
+  String get bkpErrTooMany => 'This backup lists too many accounts.';
+
+  @override
+  String get bkpPreviewTitle => 'Restore backup';
+
+  @override
+  String bkpPreviewNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new accounts will be added',
+      one: '1 new account will be added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bkpPreviewPresent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts are already tracked and stay unchanged',
+      one: '1 account is already tracked and stays unchanged',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bkpPreviewOver(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count accounts are skipped because the account limit is reached',
+      one: '1 account is skipped because the account limit is reached',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bkpPreviewInvalid(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries are not valid and are skipped',
+      one: '1 entry is not valid and is skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bkpPreviewLookup =>
+      'New accounts are looked up when Instagram can be reached. Nothing is sent to Instagram now.';
+
+  @override
+  String get bkpPreviewSettingsHeader => 'Settings that differ';
+
+  @override
+  String get bkpReplaceSettings => 'Replace my settings with the backup\'s?';
+
+  @override
+  String get bkpReplaceSettingsHint =>
+      'Your Instagram login and app lock are never changed.';
+
+  @override
+  String get bkpNothingToDo => 'Nothing to restore from this file.';
+
+  @override
+  String get bkpRestoreAction => 'Restore';
+
+  @override
+  String bkpRestoreDone(int added, int present) {
+    String _temp0 = intl.Intl.pluralLogic(
+      added,
+      locale: localeName,
+      other: '$added accounts added',
+      one: '1 account added',
+      zero: 'No accounts added',
+    );
+    return '$_temp0. $present already tracked.';
+  }
+
+  @override
+  String get bkpRestoreDoneSettings => 'Settings replaced.';
 }

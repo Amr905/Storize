@@ -33,7 +33,12 @@ void main() {
     testWidgets('settings_s12 golden (${b.name})', (t) async {
       final rig = SettingsRig();
       await _seed(rig);
-      await pumpSettings(t, rig, brightness: b);
+      await pumpSettings(
+        t,
+        rig,
+        brightness: b,
+        size: const Size(400, 2400),
+      );
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/settings_s12_${b.name}.png'),

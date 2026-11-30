@@ -3,6 +3,9 @@
 /// Test fakes live in `package:storize_domain/testing.dart`.
 library;
 
+export 'src/backup/backup_codec.dart';
+export 'src/backup/backup_document.dart';
+export 'src/backup/backup_use_cases.dart';
 export 'src/entities/activity_event.dart';
 export 'src/entities/app_settings.dart';
 export 'src/entities/check_run.dart';

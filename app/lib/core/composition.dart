@@ -5,6 +5,7 @@ import 'package:storize_app/background/move_notifier.dart';
 import 'package:storize_app/core/composition_platform.dart';
 import 'package:storize_app/core/discovery_refresher.dart';
 import 'package:storize_app/core/governor_spare_budget.dart';
+import 'package:storize_app/features/backup/backup_file_gateway.dart';
 import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_app/features/lock/biometric_auth.dart';
 import 'package:storize_app/features/onboarding/login_lease.dart';
@@ -62,6 +63,7 @@ final class CompositionParts {
     this.fullPhotoReader,
     this.thumbnailMaker,
     this.share,
+    this.backupFiles,
     this.moveState,
     this.expiryAlerts,
     this.moveScheduler,
@@ -148,6 +150,9 @@ final class CompositionParts {
   /// The system share sheet (null in tests: the library and viewers then use
   /// the no-op default).
   final ShareService? share;
+
+  /// Save, pick and share of the backup file (FR-86). Null in tests.
+  final BackupFileGateway? backupFiles;
 
   /// Where the progress of moving the saved files lives (FR-79). Null in
   /// tests that do not move files: the move use case is then absent.

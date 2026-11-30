@@ -139,7 +139,7 @@ void main() {
 
     testWidgets('app lock row is mounted with its gallery note', (t) async {
       final rig = SettingsRig();
-      await pumpSettings(t, rig);
+      await pumpSettings(t, rig, size: const Size(400, 2400));
       expect(find.byType(AppLockRow), findsOneWidget);
       expect(
         find.text(

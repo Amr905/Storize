@@ -54,6 +54,30 @@ class ShareOps(private val context: Context) {
         return true
     }
 
+    /** Shares one FileProvider [uri] of type [mime] (the backup file, FR-86). */
+    fun shareUri(
+        uri: Uri,
+        mime: String,
+    ): Boolean {
+        val intent =
+            Intent(Intent.ACTION_SEND).apply {
+                type = mime
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = ClipData.newUri(context.contentResolver, "storize", uri)
+            }
+        val chooser =
+            Intent.createChooser(intent, null).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        try {
+            context.startActivity(chooser)
+        } catch (e: ActivityNotFoundException) {
+            throw PluginException(ErrorCodes.UNAVAILABLE, "No app can handle the share")
+        }
+        return true
+    }
+
     private fun resolve(raw: String): Uri {
         if (UriPolicy.mediaItemId(raw) != null) return Uri.parse(raw)
         if (!raw.startsWith("file://")) throw PluginException(ErrorCodes.INVALID_ARGUMENT, "Unsupported uri")

@@ -23,6 +23,8 @@ class StorizePlatformPlugin :
     private var mediaChannel: MethodChannel? = null
     private var systemChannel: MethodChannel? = null
     private var shareInChannel: MethodChannel? = null
+    private var backupChannel: MethodChannel? = null
+    private var backupFiles: BackupFileOps? = null
     private val shareIn = ShareInOps()
     private var executor: ExecutorService? = null
     private var permissions: PermissionOps? = null
@@ -39,6 +41,7 @@ class StorizePlatformPlugin :
         val battery = BatteryOps(context)
         val exits = ExitReasonOps(context)
         val perms = PermissionOps(context).also { permissions = it }
+        val backup = BackupFileOps(context, share).also { backupFiles = it }
 
         mediaChannel =
             MethodChannel(binding.binaryMessenger, MEDIA_CHANNEL).also { channel ->
@@ -129,6 +132,30 @@ class StorizePlatformPlugin :
                 }
             }
 
+        backupChannel =
+            MethodChannel(binding.binaryMessenger, BACKUP_CHANNEL).also { channel ->
+                channel.setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "saveBackup", "pickBackup" ->
+                            try {
+                                if (call.method == "saveBackup") {
+                                    backup.save(call.argument<String>("name"), call.argument<ByteArray>("bytes"), result)
+                                } else {
+                                    backup.pick(result)
+                                }
+                            } catch (e: Throwable) {
+                                val (code, message) = mapThrowable(e)
+                                result.error(code, message, null)
+                            }
+                        "shareBackup" ->
+                            mainThread(result) {
+                                backup.shareFile(call.argument<String>("name"), call.argument<ByteArray>("bytes"))
+                            }
+                        else -> result.notImplemented()
+                    }
+                }
+            }
+
         shareInChannel =
             MethodChannel(binding.binaryMessenger, SHARE_IN_CHANNEL).also { channel ->
                 shareIn.attachChannel(channel)
@@ -145,10 +172,13 @@ class StorizePlatformPlugin :
         mediaChannel?.setMethodCallHandler(null)
         systemChannel?.setMethodCallHandler(null)
         shareInChannel?.setMethodCallHandler(null)
+        backupChannel?.setMethodCallHandler(null)
         shareIn.detachChannel()
         mediaChannel = null
         systemChannel = null
         shareInChannel = null
+        backupChannel = null
+        backupFiles = null
         executor?.shutdown()
         executor = null
         permissions = null
@@ -156,21 +186,25 @@ class StorizePlatformPlugin :
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         permissions?.attach(binding)
+        backupFiles?.attach(binding)
         shareIn.attach(binding)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
         permissions?.detach()
+        backupFiles?.detach()
         shareIn.detach()
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
         permissions?.attach(binding)
+        backupFiles?.attach(binding)
         shareIn.attach(binding)
     }
 
     override fun onDetachedFromActivity() {
         permissions?.detach()
+        backupFiles?.detach()
         shareIn.detach()
     }
 
@@ -222,5 +256,6 @@ class StorizePlatformPlugin :
         const val MEDIA_CHANNEL = "storize/media"
         const val SYSTEM_CHANNEL = "storize/system"
         const val SHARE_IN_CHANNEL = "storize/share_in"
+        const val BACKUP_CHANNEL = "storize/backup"
     }
 }

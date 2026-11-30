@@ -7,6 +7,7 @@ import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
 import 'package:storize_app/features/account/account_health.dart';
 import 'package:storize_app/features/account/account_providers.dart';
+import 'package:storize_app/features/backup/backup_rows.dart';
 import 'package:storize_app/features/settings/app_lock_row.dart';
 import 'package:storize_app/features/settings/appearance_control.dart';
 import 'package:storize_app/features/settings/hide_from_gallery_rows.dart';
@@ -223,6 +224,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
         ),
+        _SectionHeader(l10n.setSectionBackup),
+        const _SectionCard(children: [BackupRows()]),
         _SectionHeader(l10n.setSectionSecurity),
         const _SectionCard(children: [AppLockRow()]),
         _SectionHeader(l10n.setSectionAbout),
