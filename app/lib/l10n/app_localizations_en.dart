@@ -3185,7 +3185,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bkpUnavailable =>
-      'This build cannot open the share sheet or file picker yet.';
+      'No app on your phone can handle this. Try again later.';
 
   @override
   String get bkpFailed => 'Could not finish. Try again.';

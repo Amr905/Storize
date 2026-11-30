@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/features/backup/backup_file_gateway.dart';
@@ -9,6 +9,7 @@ import 'package:storize_app/l10n/app_localizations.dart';
 import 'package:storize_app/ui/ui.dart';
 import 'package:storize_domain/storize_domain.dart';
 import 'package:storize_model/storize_model.dart';
+import 'package:storize_platform_android/storize_platform_android.dart';
 
 import '../../ui/golden_helpers.dart';
 import '../settings/settings_rig.dart';
@@ -270,7 +271,7 @@ void main() {
       expect(names, ['already', 'fresh_one']);
     });
 
-    testWidgets('without a file helper the user is told', (t) async {
+    testWidgets('a missing file screen tells the user', (t) async {
       final rig = SettingsRig();
       await pumpSettings(t, rig);
       await t.scrollUntilVisible(
@@ -279,7 +280,70 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await _tapReal(t, find.text('Restore from file'));
-      expect(find.textContaining('cannot open the share sheet'), findsOne);
+      expect(find.textContaining('No app on your phone'), findsOne);
+    });
+  });
+
+  group('platform gateway', () {
+    const channel = MethodChannel('test/backup');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final bytes = Uint8List.fromList([1, 2, 3]);
+
+    PlatformBackupFileGateway gatewayWith(
+      Future<Object?> Function(MethodCall) handler,
+    ) {
+      messenger.setMockMethodCallHandler(channel, handler);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      return PlatformBackupFileGateway(StorizePlatformAndroid(backup: channel));
+    }
+
+    test('save, pick and share reach the plugin', () async {
+      final calls = <String>[];
+      final g = gatewayWith((c) async {
+        calls.add(c.method);
+        return c.method == 'pickBackup' ? bytes : true;
+      });
+      expect(await g.save('a.json', bytes), isTrue);
+      expect(await g.pick(), bytes);
+      await g.share('a.json', bytes);
+      expect(calls, ['saveBackup', 'pickBackup', 'shareBackup']);
+    });
+
+    test('cancelled pick is null and cancelled save is false', () async {
+      final g = gatewayWith(
+        (c) async => c.method == 'pickBackup' ? null : false,
+      );
+      expect(await g.pick(), isNull);
+      expect(await g.save('a.json', bytes), isFalse);
+    });
+
+    test('native UNAVAILABLE maps to unavailable, others to failed', () async {
+      var code = 'UNAVAILABLE';
+      final g = gatewayWith(
+        (_) async => throw PlatformException(code: code, message: 'secret'),
+      );
+      await expectLater(
+        g.pick(),
+        throwsA(
+          isA<BackupFileException>().having(
+            (e) => e.unavailable,
+            'unavailable',
+            isTrue,
+          ),
+        ),
+      );
+      code = 'IO_ERROR';
+      await expectLater(
+        g.save('a.json', bytes),
+        throwsA(
+          isA<BackupFileException>().having(
+            (e) => e.unavailable,
+            'unavailable',
+            isFalse,
+          ),
+        ),
+      );
     });
   });
 }

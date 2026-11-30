@@ -5,4 +5,6 @@
      path of the app is ever exposed. -->
 <paths>
     <external-files-path name="storize_private_media" path="Pictures/Storize/" />
+    <!-- FR-86: the backup file is written here only to be shared. -->
+    <cache-path name="storize_backup" path="backup/" />
 </paths>

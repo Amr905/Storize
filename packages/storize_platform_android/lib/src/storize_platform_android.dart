@@ -18,17 +18,78 @@ const MethodChannel storizeSystemChannel = MethodChannel(
   storizeSystemChannelName,
 );
 
+/// Name of the backup channel (save, pick and share the backup file, FR-86).
+const String storizeBackupChannelName = 'storize/backup';
+
+/// The backup channel.
+const MethodChannel storizeBackupChannel = MethodChannel(
+  storizeBackupChannelName,
+);
+
+/// The largest backup file the plugin saves, shares or reads, in bytes.
+const int storizeBackupMaxBytes = 2 * 1024 * 1024;
+
 /// Thin typed wrapper over the two native channels (ADR-11).
 ///
 /// It has no domain dependencies: `GalleryStore` adapts it in T-010. Every
 /// native failure surfaces as a [StorizePlatformException].
 class StorizePlatformAndroid {
-  StorizePlatformAndroid({MethodChannel? media, MethodChannel? system})
-    : _media = media ?? storizeMediaChannel,
-      _system = system ?? storizeSystemChannel;
+  StorizePlatformAndroid({
+    MethodChannel? media,
+    MethodChannel? system,
+    MethodChannel? backup,
+  }) : _media = media ?? storizeMediaChannel,
+       _system = system ?? storizeSystemChannel,
+       _backup = backup ?? storizeBackupChannel;
 
   final MethodChannel _media;
   final MethodChannel _system;
+  final MethodChannel _backup;
+
+  /// Lets the user save [bytes] as a JSON file (Storage Access Framework,
+  /// suggested folder Downloads). Returns false when the user cancelled.
+  /// Files over [storizeBackupMaxBytes] are refused with `INVALID_ARGUMENT`.
+  /// Errors carry no file content.
+  Future<bool> saveBackup(String name, Uint8List bytes) async {
+    _requireBackupSize(bytes);
+    return _requireBool(
+      'saveBackup',
+      await _call<Object?>(_backup, 'saveBackup', {
+        'name': name,
+        'bytes': bytes,
+      }),
+    );
+  }
+
+  /// Lets the user pick a backup file and returns its bytes, or null when
+  /// cancelled. A file over [storizeBackupMaxBytes] is refused with
+  /// `INVALID_ARGUMENT` before it is read fully.
+  Future<Uint8List?> pickBackup() async {
+    final raw = await _call<Object?>(_backup, 'pickBackup');
+    if (raw == null) return null;
+    return raw is Uint8List ? raw : throw _bad('pickBackup', raw);
+  }
+
+  /// Opens the share sheet with [bytes] as a JSON file named [name].
+  Future<void> shareBackup(String name, Uint8List bytes) async {
+    _requireBackupSize(bytes);
+    _requireBool(
+      'shareBackup',
+      await _call<Object?>(_backup, 'shareBackup', {
+        'name': name,
+        'bytes': bytes,
+      }),
+    );
+  }
+
+  void _requireBackupSize(Uint8List bytes) {
+    if (bytes.length > storizeBackupMaxBytes) {
+      throw const StorizePlatformException(
+        'INVALID_ARGUMENT',
+        'File is too large',
+      );
+    }
+  }
 
   /// Copies [sourcePath] into `Pictures/Storize/<relativeDir>/<displayName>`.
   Future<InsertedMedia> insert({

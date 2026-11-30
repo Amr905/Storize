@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:storize_platform_android/storize_platform_android.dart';
 
 /// The phone's file helpers for backups: share sheet, save to a folder such
 /// as Downloads, and the system file picker.
@@ -30,6 +31,37 @@ final class BackupFileException implements Exception {
 
   @override
   String toString() => 'BackupFileException(unavailable: $unavailable)';
+}
+
+/// [BackupFileGateway] over the native plugin: the Storage Access Framework
+/// for save and pick, the share sheet for share. Native errors become
+/// [BackupFileException] with no message, so no file detail can leak.
+final class PlatformBackupFileGateway implements BackupFileGateway {
+  /// Creates the gateway over the native plugin.
+  PlatformBackupFileGateway(this._plugin);
+
+  final StorizePlatformAndroid _plugin;
+
+  Future<T> _guard<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } on StorizePlatformException catch (e) {
+      throw BackupFileException(
+        unavailable: e.kind == StorizePlatformErrorKind.unavailable,
+      );
+    }
+  }
+
+  @override
+  Future<void> share(String name, Uint8List bytes) =>
+      _guard(() => _plugin.shareBackup(name, bytes));
+
+  @override
+  Future<bool> save(String name, Uint8List bytes) =>
+      _guard(() => _plugin.saveBackup(name, bytes));
+
+  @override
+  Future<Uint8List?> pick() => _guard(_plugin.pickBackup);
 }
 
 /// The default gateway: no helper is wired, so every call says so. The

@@ -4804,10 +4804,10 @@ abstract class AppLocalizations {
   /// **'Backup saved'**
   String get bkpSaved;
 
-  /// Snackbar when the phone helper for files is missing.
+  /// Snackbar when the system has no screen for saving, sharing or picking the file.
   ///
   /// In en, this message translates to:
-  /// **'This build cannot open the share sheet or file picker yet.'**
+  /// **'No app on your phone can handle this. Try again later.'**
   String get bkpUnavailable;
 
   /// Snackbar when saving, sharing or reading the file failed.

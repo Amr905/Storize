@@ -13,6 +13,7 @@ import 'package:storize_app/core/foreground_db_refresher.dart';
 import 'package:storize_app/core/gates.dart';
 import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/core/thumbnail_maker.dart';
+import 'package:storize_app/features/backup/backup_file_gateway.dart';
 import 'package:storize_app/features/health/health_providers.dart';
 import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_app/features/link/link_providers.dart';
@@ -149,6 +150,7 @@ Future<AppComposition> composeProduction({
           : plugin.videoThumbnail(uri: uri, maxSize: maxSize),
     ),
     share: PlatformShareService(plugin),
+    backupFiles: PlatformBackupFileGateway(plugin),
     moveState: SharedPrefsMoveStateStore(),
     expiryAlerts: SharedPrefsExpiryAlertStore(),
     profilePictures: PrivateProfilePictures(privateFiles),
@@ -292,6 +294,8 @@ List<Override> appOverrides(AppComposition c) => [
   sessionStoreProvider.overrideWithValue(c.parts.sessions),
   pinStoreProvider.overrideWithValue(c.parts.pins),
   biometricAuthProvider.overrideWithValue(c.parts.biometric),
+  if (c.parts.backupFiles case final files?)
+    backupFileGatewayProvider.overrideWithValue(files),
   if (c.parts.share case final share?)
     shareServiceProvider.overrideWithValue(share),
   checkNowActionProvider.overrideWithValue(foregroundCheckNowFor(c)),
