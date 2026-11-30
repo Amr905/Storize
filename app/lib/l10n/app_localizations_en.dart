@@ -2745,4 +2745,67 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get phTitle => 'Profile history';
+
+  @override
+  String phRowSummary(int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count versions',
+      one: '1 version',
+    );
+    return '$_temp0 · last change $date';
+  }
+
+  @override
+  String get phRowNone => 'No copies yet';
+
+  @override
+  String get phEmptyTitle => 'No changes yet';
+
+  @override
+  String get phEmptyBody =>
+      'Storize keeps a copy whenever the profile changes.';
+
+  @override
+  String get phPrivateNote =>
+      'Copies stay private in Storize. They are not saved to your gallery.';
+
+  @override
+  String get phChipFirst => 'First copy';
+
+  @override
+  String get phChipName => 'Name changed';
+
+  @override
+  String get phChipBio => 'Bio changed';
+
+  @override
+  String get phChipLink => 'Link changed';
+
+  @override
+  String get phChipPicture => 'Picture changed';
+
+  @override
+  String get phNoName => 'No name';
+
+  @override
+  String get phNoBio => 'No bio';
+
+  @override
+  String get phNoLink => 'No link';
+
+  @override
+  String phPictureLabel(String date) {
+    return 'Profile picture from $date. Opens full screen.';
+  }
+
+  @override
+  String get phPictureMissing => 'The picture is no longer on this phone.';
+
+  @override
+  String get phViewerTitle => 'Profile picture';
 }

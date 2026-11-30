@@ -256,3 +256,46 @@ class GovernorLeases extends Table {
   @override
   Set<Column> get primaryKey => {loginAccountId};
 }
+
+/// `profile_snapshot`: one saved version of a tracked profile (v5, T-067,
+/// FR-84). The picture file lives in private storage; `pic_file_ref` is its
+/// `file://` URI, `pic_hash` its sha256 and `pic_key` the picture's identity
+/// (its URL path without the signed query).
+@DataClassName('ProfileSnapshotRow')
+@TableIndex(
+  name: 'idx_profile_snapshot_target_taken_at',
+  columns: {
+    #targetId,
+    IndexedColumn(#takenAt, orderBy: OrderingMode.desc),
+  },
+)
+class ProfileSnapshots extends Table {
+  @override
+  String get tableName => 'profile_snapshot';
+
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get targetId =>
+      integer().references(Targets, #id, onDelete: KeyAction.cascade)();
+  IntColumn get takenAt => integer().map(const EpochMsConverter())();
+  TextColumn get displayName => text().nullable()();
+  TextColumn get biography => text().nullable()();
+  TextColumn get externalUrl => text().nullable()();
+  TextColumn get picFileRef => text().nullable()();
+  TextColumn get picHash => text().nullable()();
+  TextColumn get picKey => text().nullable()();
+}
+
+/// `profile_check`: when each target's profile is next due for a look
+/// (v5, T-067). At most one governed profile query per target per day.
+@DataClassName('ProfileCheckRow')
+class ProfileChecks extends Table {
+  @override
+  String get tableName => 'profile_check';
+
+  IntColumn get targetId =>
+      integer().references(Targets, #id, onDelete: KeyAction.cascade)();
+  IntColumn get nextDueAt => integer().map(const EpochMsConverter())();
+
+  @override
+  Set<Column<Object>> get primaryKey => {targetId};
+}

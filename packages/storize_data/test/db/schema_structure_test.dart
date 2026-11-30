@@ -46,7 +46,7 @@ void main() {
   }
 
   group('tables and columns (TECH_SPEC §3)', () {
-    test('exactly the seven tables exist', () async {
+    test('exactly the nine tables exist', () async {
       final rows = await db
           .customSelect(
             "SELECT name FROM sqlite_master WHERE type='table' "
@@ -61,6 +61,8 @@ void main() {
         'check_run',
         'activity_event',
         'governor_lease',
+        'profile_snapshot',
+        'profile_check',
       });
     });
 
@@ -285,7 +287,7 @@ void main() {
       ];
     }
 
-    test('the six §3 indexes exist on the right tables', () async {
+    test('the §3 indexes exist on the right tables', () async {
       expect(await indexes(), {
         'idx_target_status': 'target',
         'idx_content_kind_posted_at': 'content',
@@ -293,6 +295,7 @@ void main() {
         'idx_media_file_status': 'media_file',
         'idx_check_run_scope_started_at': 'check_run',
         'idx_activity_event_at': 'activity_event',
+        'idx_profile_snapshot_target_taken_at': 'profile_snapshot',
       });
     });
 

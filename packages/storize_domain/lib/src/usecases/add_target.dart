@@ -6,6 +6,7 @@ import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
 import 'package:storize_domain/src/ports/scheduler.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
+import 'package:storize_domain/src/usecases/record_profile_snapshot.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// Why a target cannot be seen (BR-2, EC-4).
@@ -199,12 +200,14 @@ final class AddTarget {
     required this._targets,
     required this._scheduler,
     required this._clock,
+    this._profileSnapshot,
   });
 
   final ContentPlatform _platform;
   final TargetRepo _targets;
   final Scheduler _scheduler;
   final Clock _clock;
+  final RecordProfileSnapshot? _profileSnapshot;
 
   static const int _maxUsernameLength = 30;
   static final RegExp _usernameRegex = RegExp(
@@ -396,6 +399,14 @@ final class AddTarget {
       );
       if (winner != null) return _duplicate(winner);
       rethrow;
+    }
+
+    // FR-84: the first copy of the profile, from the lookup just made (no
+    // extra Instagram request). Best effort.
+    try {
+      await _profileSnapshot?.call(stored, user);
+    } on Object {
+      // The daily pass takes the first copy later.
     }
 
     var scheduled = true;

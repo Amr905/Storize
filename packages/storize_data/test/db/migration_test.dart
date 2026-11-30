@@ -125,6 +125,40 @@ void main() {
     expect(back.lastCheckCode, 'network');
   });
 
+  test('v4 to v5 keeps targets and adds profile history', () async {
+    final schema = await verifier.schemaAt(4);
+    schema.rawDatabase.execute(
+      'INSERT INTO target (id, platform, remote_user_id, username, category, '
+      'status, posts_watermark_at, added_at) VALUES (1, '
+      "'INSTAGRAM', 'u-1', 'old_user', 'PUBLIC', 'ACTIVE', 1000, 2000)",
+    );
+    final db = StorizeDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 5);
+
+    final repo = DriftProfileHistoryRepo(db);
+    expect(await repo.latest(1), isNull);
+    final at = DateTime.utc(2026, 11, 30, 8);
+    await repo.insert(
+      ProfileSnapshot(
+        id: ProfileSnapshot.unsavedId,
+        targetId: 1,
+        takenAt: at,
+        biography: 'fake bio',
+      ),
+    );
+    expect((await repo.latest(1))!.biography, 'fake bio');
+    await repo.setNextDue(1, at);
+    expect(await repo.nextDue(1), at);
+  });
+
+  test('a fresh install has the profile history tables', () async {
+    final db = StorizeDatabase.forTesting(await verifier.startAt(5));
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 5);
+    expect(await DriftProfileHistoryRepo(db).list(1), isEmpty);
+  });
+
   test('a database from a newer build is refused (v99)', () async {
     final db = StorizeDatabase.forTesting(
       NativeDatabase.memory(

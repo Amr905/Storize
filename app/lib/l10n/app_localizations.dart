@@ -4234,6 +4234,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 story expires within 2 hours and isn\'t saved yet} other{{count} stories expire within 2 hours and aren\'t saved yet}}'**
   String tgtExpiringHint(int count);
+
+  /// S-09 row label and title of the Profile history page (FR-84).
+  ///
+  /// In en, this message translates to:
+  /// **'Profile history'**
+  String get phTitle;
+
+  /// S-09 Profile history row value (FR-84). date is the day of the newest saved version.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 version} other{{count} versions}} · last change {date}'**
+  String phRowSummary(int count, String date);
+
+  /// S-09 Profile history row value when no version was saved yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No copies yet'**
+  String get phRowNone;
+
+  /// Profile history page empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet'**
+  String get phEmptyTitle;
+
+  /// Profile history page empty state body.
+  ///
+  /// In en, this message translates to:
+  /// **'Storize keeps a copy whenever the profile changes.'**
+  String get phEmptyBody;
+
+  /// Footer on the Profile history page: the copies are private (FR-84).
+  ///
+  /// In en, this message translates to:
+  /// **'Copies stay private in Storize. They are not saved to your gallery.'**
+  String get phPrivateNote;
+
+  /// Chip on the oldest saved profile version.
+  ///
+  /// In en, this message translates to:
+  /// **'First copy'**
+  String get phChipFirst;
+
+  /// Chip on a profile version whose name differs from the one before.
+  ///
+  /// In en, this message translates to:
+  /// **'Name changed'**
+  String get phChipName;
+
+  /// Chip on a profile version whose bio differs from the one before.
+  ///
+  /// In en, this message translates to:
+  /// **'Bio changed'**
+  String get phChipBio;
+
+  /// Chip on a profile version whose link differs from the one before.
+  ///
+  /// In en, this message translates to:
+  /// **'Link changed'**
+  String get phChipLink;
+
+  /// Chip on a profile version whose picture differs from the one before.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture changed'**
+  String get phChipPicture;
+
+  /// Shown in a profile version that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'No name'**
+  String get phNoName;
+
+  /// Shown in a profile version that has no bio.
+  ///
+  /// In en, this message translates to:
+  /// **'No bio'**
+  String get phNoBio;
+
+  /// Shown in a profile version that has no external link.
+  ///
+  /// In en, this message translates to:
+  /// **'No link'**
+  String get phNoLink;
+
+  /// Screen reader label of a profile picture in the timeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture from {date}. Opens full screen.'**
+  String phPictureLabel(String date);
+
+  /// Shown in the full screen viewer when the picture file is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture is no longer on this phone.'**
+  String get phPictureMissing;
+
+  /// Title of the full screen profile picture viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture'**
+  String get phViewerTitle;
 }
 
 class _AppLocalizationsDelegate

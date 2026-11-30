@@ -83,6 +83,13 @@ typedef PendingResolver = Future<ResolvePendingResult> Function({
   DateTime? deadline,
 });
 
+/// The daily profile look of the posts check (FR-84). Gets the task deadline
+/// and the target of a single-target run.
+typedef ProfilePassRunner = Future<ProfileHistoryPassResult> Function({
+  DateTime? deadline,
+  int? targetId,
+});
+
 /// Runs [ExpiryWatch.run] (FR-82).
 typedef ExpiryRunner = Future<ExpiryWatchResult> Function();
 
@@ -126,6 +133,7 @@ final class TaskRouter {
     this._resolvePending,
     this._dailySummary,
     this._expiry,
+    this._profilePass,
     this._move,
     this._moveNotifier,
     this._moveScheduler,
@@ -165,6 +173,7 @@ final class TaskRouter {
   final PendingResolver? _resolvePending;
   final DailySummaryTask? _dailySummary;
   final ExpiryRunner? _expiry;
+  final ProfilePassRunner? _profilePass;
   final MoveRunner? _move;
   final MoveNotifier? _moveNotifier;
   final MoveScheduler? _moveScheduler;
@@ -285,6 +294,9 @@ final class TaskRouter {
     if (isPosts && checked.result != CheckResult.skippedSession) {
       await _highlightsPass(deadline, manual: manual);
     }
+    if (isPosts && !manual && checked.result != CheckResult.skippedSession) {
+      await _profilePassRun(deadline, targetId);
+    }
     await _downloads(deadline, manual: manual, check: checked);
     await _notifySession(checked);
     // A check that had failures made no progress worth a history kick: the
@@ -297,6 +309,29 @@ final class TaskRouter {
         checked.run.errorCode == 'network';
     await _scheduleCarryOver(scope, checked, input, targetId: targetId);
     return !retry;
+  }
+
+  /// FR-84: the daily profile look, after the posts check of a scheduled
+  /// (never manual) run. One governed query per due target, skipped when the
+  /// budget is low. Never throws: the check result does not depend on it.
+  Future<void> _profilePassRun(DateTime deadline, int? targetId) async {
+    final run = _profilePass;
+    if (run == null) return;
+    try {
+      final r = await run(deadline: deadline, targetId: targetId);
+      _log?.log(
+        LogLevel.info,
+        'background',
+        'profile_pass looked=${r.looked} saved=${r.saved} failed=${r.failed}'
+            '${r.skippedBudget ? ' budget=low' : ''}',
+      );
+    } on Object catch (error) {
+      _log?.log(
+        LogLevel.warn,
+        'background',
+        'profile_pass_failed type=${error.runtimeType}',
+      );
+    }
   }
 
   /// "Continue from the latest unchecked" (T-063): when a check ended with

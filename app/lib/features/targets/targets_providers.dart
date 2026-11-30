@@ -184,6 +184,7 @@ final addTargetUseCaseProvider = Provider<AddTarget>(
     targets: ref.watch(targetRepoProvider),
     scheduler: ref.watch(schedulerProvider),
     clock: ref.watch(clockProvider),
+    profileSnapshot: ref.watch(recordProfileSnapshotProvider),
   ),
 );
 
@@ -414,6 +415,7 @@ final resolvePendingTargetsProvider = Provider<ResolvePendingTargets>(
     accounts: ref.watch(accountRepoProvider),
     history: ref.watch(backfillHistoryProvider),
     clock: ref.watch(clockProvider),
+    profileSnapshot: ref.watch(recordProfileSnapshotProvider),
   ),
 );
 

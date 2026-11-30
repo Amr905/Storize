@@ -37,6 +37,8 @@ final removeTargetUseCaseProvider = Provider<RemoveTarget>(
     targets: ref.watch(targetRepoProvider),
     content: ref.watch(contentRepoProvider),
     deleteContent: ref.watch(deleteContentProvider),
+    profileHistory: ref.watch(profileHistoryRepoProvider),
+    profilePictures: ref.watch(profilePictureStoreProvider),
   ),
 );
 
