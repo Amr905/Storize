@@ -6,3 +6,4 @@ export 'file_media_cache.dart';
 export 'plugin_gallery_store.dart';
 export 'plugin_storage_info.dart';
 export 'private_files.dart';
+export 'private_profile_pictures.dart';

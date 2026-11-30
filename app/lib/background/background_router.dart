@@ -25,6 +25,7 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
   resolvePending: c.resolvePendingTargets.run,
   dailySummary: _dailySummaryFor(c),
   expiry: c.expiryWatch?.run,
+  profilePass: c.profileHistoryPass.run,
   move: c.moveLibrary?.run,
   moveNotifier: c.parts.moveNotifier,
   moveScheduler: c.parts.moveScheduler,

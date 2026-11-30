@@ -12,6 +12,9 @@ final class RemoteUser {
     this.displayName,
     this.isPrivate = false,
     this.avatarUrl,
+    this.biography,
+    this.externalUrl,
+    this.hdProfilePicUrl,
   });
 
   /// The stable numeric user ID (`pk`). This is the identity key (FR-13).
@@ -38,6 +41,19 @@ final class RemoteUser {
   /// [toString].
   final String? avatarUrl;
 
+  /// The bio (FR-84). Null when the reply did not carry the profile header
+  /// (a user read from a post, for example); an empty string is a real empty
+  /// bio. Personal text, so it is left out of [toString].
+  final String? biography;
+
+  /// The external link of the profile (FR-84), or null. Left out of
+  /// [toString].
+  final String? externalUrl;
+
+  /// The full-size profile picture URL (FR-84). A signed CDN URL, left out
+  /// of [toString].
+  final String? hdProfilePicUrl;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -48,7 +64,10 @@ final class RemoteUser {
           other.isPrivate == isPrivate &&
           other.followedByViewer == followedByViewer &&
           other.blockedByViewer == blockedByViewer &&
-          other.avatarUrl == avatarUrl);
+          other.avatarUrl == avatarUrl &&
+          other.biography == biography &&
+          other.externalUrl == externalUrl &&
+          other.hdProfilePicUrl == hdProfilePicUrl);
 
   @override
   int get hashCode => Object.hash(
@@ -59,6 +78,9 @@ final class RemoteUser {
     followedByViewer,
     blockedByViewer,
     avatarUrl,
+    biography,
+    externalUrl,
+    hdProfilePicUrl,
   );
 
   @override

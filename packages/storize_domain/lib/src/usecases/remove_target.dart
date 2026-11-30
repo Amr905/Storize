@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
+import 'package:storize_domain/src/ports/profile_picture_store.dart';
 import 'package:storize_domain/src/repos/content_repo.dart';
+import 'package:storize_domain/src/repos/profile_history_repo.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
 import 'package:storize_domain/src/usecases/delete_content.dart';
 
@@ -57,6 +59,8 @@ final class RemoveTarget {
     required this._targets,
     required this._content,
     required this._deleteContent,
+    this._profileHistory,
+    this._profilePictures,
   });
 
   /// The most list-and-delete passes per call, so a steady stream of new
@@ -66,6 +70,8 @@ final class RemoveTarget {
   final TargetRepo _targets;
   final ContentRepo _content;
   final DeleteContent _deleteContent;
+  final ProfileHistoryRepo? _profileHistory;
+  final ProfilePictureStore? _profilePictures;
 
   /// Removes the target [targetId].
   Future<RemoveTargetResult> call(
@@ -77,6 +83,7 @@ final class RemoveTarget {
       return const RemoveTargetResult(targetFound: false, targetRemoved: false);
     }
     if (!deleteMedia) {
+      await _deleteProfileHistory(targetId);
       await _targets.delete(targetId);
       return const RemoveTargetResult(targetFound: true, targetRemoved: true);
     }
@@ -118,11 +125,31 @@ final class RemoveTarget {
         deletion: deletion,
       );
     }
+    await _deleteProfileHistory(targetId);
     await _targets.delete(targetId);
     return RemoveTargetResult(
       targetFound: true,
       targetRemoved: true,
       deletion: deletion,
     );
+  }
+
+  /// Deletes the saved profile versions and their pictures (FR-84). Profile
+  /// history is private to Storize, so it goes with the target whatever the
+  /// media choice. A picture that cannot be deleted is left; the rows go.
+  Future<void> _deleteProfileHistory(int targetId) async {
+    final history = _profileHistory;
+    if (history == null) return;
+    final pictures = _profilePictures;
+    if (pictures != null) {
+      for (final ref in await history.pictureRefs(targetId)) {
+        try {
+          await pictures.delete(ref);
+        } on Object {
+          // Best effort.
+        }
+      }
+    }
+    await history.deleteForTarget(targetId);
   }
 }

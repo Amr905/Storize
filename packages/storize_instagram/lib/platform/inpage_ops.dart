@@ -101,11 +101,29 @@ class InPageOps implements ExtractionOps, HistoryOps {
     }
   });
 
+  /// Reloads a user by id with one `PolarisProfilePageContentQuery` (T-067):
+  /// the reply carries the name, bio, link and full-size picture. Only when
+  /// that finds nothing or cannot be read does it fall back to the username
+  /// lookup (rename detection), which answers without the bio fields.
   @override
   Future<Result<RemoteUser>> refreshUser(
     String remoteUserId,
     String lastUsername,
   ) async {
+    final byId = await _with(() => extractor.resolveUserById(remoteUserId));
+    switch (byId) {
+      case Ok(:final value):
+        return value.remoteUserId == remoteUserId
+            ? byId
+            : const Err(TargetNotFound());
+      case Err(:final failure):
+        final retry =
+            failure is TargetNotFound ||
+            failure is SchemaChanged ||
+            (failure is UnknownFailure &&
+                failure.message != inPageUnavailableReason);
+        if (!retry) return byId;
+    }
     if (lastUsername.trim().isEmpty) return const Err(TargetNotFound());
     final r = await resolveUser(lastUsername);
     return switch (r) {

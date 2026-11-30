@@ -98,10 +98,8 @@ Future<AppComposition> composeProduction({
     log: diagnostics.log,
   );
   final accounts = DriftAccountRepo(db);
-  final gallery = PluginGalleryStore(
-    plugin,
-    private: PrivateFiles.pathProvider(),
-  );
+  final privateFiles = PrivateFiles.pathProvider();
+  final gallery = PluginGalleryStore(plugin, private: privateFiles);
   final settings = SharedPrefsSettingsRepo();
   final notificationPort = FlutterLocalNotificationsPort();
   final notifications = NotificationService(
@@ -153,6 +151,7 @@ Future<AppComposition> composeProduction({
     share: PlatformShareService(plugin),
     moveState: SharedPrefsMoveStateStore(),
     expiryAlerts: SharedPrefsExpiryAlertStore(),
+    profilePictures: PrivateProfilePictures(privateFiles),
     moveScheduler: scheduler,
     moveNotifier: NotificationMoveNotifier(
       port: notificationPort,
@@ -282,6 +281,9 @@ List<Override> appOverrides(AppComposition c) => [
   moveLibraryProvider.overrideWithValue(c.moveLibrary),
   moveStateStoreProvider.overrideWithValue(c.parts.moveState),
   moveSchedulerProvider.overrideWithValue(c.parts.moveScheduler),
+  profileHistoryRepoProvider.overrideWithValue(c.profileHistory),
+  profilePictureStoreProvider.overrideWithValue(c.parts.profilePictures),
+  recordProfileSnapshotProvider.overrideWithValue(c.recordProfileSnapshot),
   mediaCacheProvider.overrideWithValue(c.parts.cache),
   storageInfoProvider.overrideWithValue(c.parts.storage),
   sessionStoreProvider.overrideWithValue(c.parts.sessions),

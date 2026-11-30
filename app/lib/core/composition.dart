@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:storize_app/background/move_notifier.dart';
 import 'package:storize_app/core/composition_platform.dart';
 import 'package:storize_app/core/discovery_refresher.dart';
+import 'package:storize_app/core/governor_spare_budget.dart';
 import 'package:storize_app/features/library/library_services.dart';
 import 'package:storize_app/features/lock/biometric_auth.dart';
 import 'package:storize_app/features/onboarding/login_lease.dart';
@@ -65,6 +66,7 @@ final class CompositionParts {
     this.expiryAlerts,
     this.moveScheduler,
     this.moveNotifier,
+    this.profilePictures,
     this.clock = const SystemClock(),
     this.governorConfig = const GovernorConfig(),
     this.allowUnmetered = false,
@@ -158,6 +160,10 @@ final class CompositionParts {
 
   /// Shows the progress of the move in a notification (null in tests).
   final MoveNotifier? moveNotifier;
+
+  /// Where profile pictures are kept privately (FR-84). Null in tests: the
+  /// profile history then keeps the text only.
+  final ProfilePictureStore? profilePictures;
 
   /// Where page discovery (`doc_id`s, page tokens) is shared across isolates
   /// (secure storage in production). Null: memory only, and no foreground
@@ -257,6 +263,9 @@ final class AppComposition {
     required this.activity,
     required this.checkRuns,
     required this.leases,
+    required this.profileHistory,
+    required this.recordProfileSnapshot,
+    required this.profileHistoryPass,
     this.thumbnails,
     this.discoveryRefresher,
     this.moveLibrary,
@@ -448,6 +457,14 @@ final class AppComposition {
           ? StorageTarget.private
           : StorageTarget.gallery,
     );
+    final profileHistory = DriftProfileHistoryRepo(db);
+    final recordProfileSnapshot = RecordProfileSnapshot(
+      history: profileHistory,
+      platform: platform,
+      clock: clock,
+      pictures: parts.profilePictures,
+      log: log,
+    );
     final moveState = parts.moveState;
     final expiryAlerts = parts.expiryAlerts;
     final savePreviewItems = SavePreviewItems(
@@ -472,6 +489,18 @@ final class AppComposition {
       activity: activity,
       checkRuns: checkRuns,
       leases: leases,
+      profileHistory: profileHistory,
+      recordProfileSnapshot: recordProfileSnapshot,
+      profileHistoryPass: ProfileHistoryPass(
+        platform: platform,
+        targets: targets,
+        accounts: accounts,
+        history: profileHistory,
+        record: recordProfileSnapshot,
+        budget: GovernorSpareBudget(governor: governor, accounts: accounts),
+        clock: clock,
+        log: log,
+      ),
       thumbnails: thumbnails,
       discoveryRefresher: discoveryRefresher,
       expiryWatch: expiryAlerts == null
@@ -514,6 +543,7 @@ final class AppComposition {
         accounts: accounts,
         history: backfillHistory,
         clock: clock,
+        profileSnapshot: recordProfileSnapshot,
       ),
       syncHighlights: SyncHighlights(
         platform: platform,
@@ -591,6 +621,15 @@ final class AppComposition {
 
   /// Looks up the targets added while Instagram was limited (FR-73).
   final ResolvePendingTargets resolvePendingTargets;
+
+  /// The saved profile versions (FR-84).
+  final ProfileHistoryRepo profileHistory;
+
+  /// Keeps a copy of a profile when it changes (FR-84).
+  final RecordProfileSnapshot recordProfileSnapshot;
+
+  /// The daily profile look of the background posts check (FR-84).
+  final ProfileHistoryPass profileHistoryPass;
 
   /// Moves the saved files between the gallery and private storage (FR-79).
   /// Null when [CompositionParts.moveState] is null.

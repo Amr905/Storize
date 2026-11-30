@@ -6,6 +6,7 @@ import 'package:storize_domain/src/ports/content_platform.dart';
 import 'package:storize_domain/src/repos/account_repo.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
 import 'package:storize_domain/src/usecases/backfill_history.dart';
+import 'package:storize_domain/src/usecases/record_profile_snapshot.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// Why a [ResolvePendingTargets] run stopped before the end of its list.
@@ -80,6 +81,7 @@ final class ResolvePendingTargets {
     required this._accounts,
     required this._history,
     required this._clock,
+    this._profileSnapshot,
   });
 
   final ContentPlatform _platform;
@@ -87,6 +89,7 @@ final class ResolvePendingTargets {
   final AccountRepo _accounts;
   final BackfillHistory _history;
   final Clock _clock;
+  final RecordProfileSnapshot? _profileSnapshot;
 
   /// Resolves the pending targets until [deadline], if given.
   Future<ResolvePendingResult> run({DateTime? deadline}) async =>
@@ -276,6 +279,14 @@ final class ResolvePendingTargets {
       return _Applied.merged;
     }
     if (hidden) return _Applied.notVisible;
+
+    // FR-84: the first copy of the profile, from the lookup just made (no
+    // extra Instagram request). Best effort.
+    try {
+      await _profileSnapshot?.call(next, user);
+    } on Object {
+      // The daily pass takes the first copy later.
+    }
 
     final since = t.historySince;
     final badSince =
