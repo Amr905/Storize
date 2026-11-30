@@ -13,6 +13,7 @@ import 'package:storize_app/features/settings/hide_from_gallery_rows.dart';
 import 'package:storize_app/features/settings/settings_format.dart';
 import 'package:storize_app/features/settings/settings_providers.dart';
 import 'package:storize_app/features/settings/settings_sheets.dart';
+import 'package:storize_app/features/storage/storage_page.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
 import 'package:storize_app/router/deep_link.dart';
 import 'package:storize_app/router/routes.dart';
@@ -203,6 +204,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     title: _usageText(l10n, storage),
                     leadingIcon: Icons.pie_chart_outline_rounded,
                     onTap: () => unawaited(_showStorage()),
+                  ),
+                  SettingRow.navigation(
+                    title: l10n.stgManageRow,
+                    subtitle: l10n.stgManageRowHint,
+                    leadingIcon: Icons.cleaning_services_outlined,
+                    onTap: () => unawaited(StoragePage.open(context)),
                   ),
                   _ValueRow(
                     title: l10n.setKeepDownloads,

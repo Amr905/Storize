@@ -175,6 +175,46 @@ void main() {
     expect(await repo.nextDue(1), at);
   });
 
+  test('v6 to v7 keeps data and adds retention and hash columns', () async {
+    final schema = await verifier.schemaAt(6);
+    schema.rawDatabase.execute(
+      'INSERT INTO target (id, platform, remote_user_id, username, category, '
+      'status, posts_watermark_at, added_at) VALUES (1, '
+      "'INSTAGRAM', 'u-1', 'old_user', 'PUBLIC', 'ACTIVE', 1000, 2000)",
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO content (id, target_id, kind, remote_id, posted_at, '
+      "detected_at, status) VALUES (1, 1, 'STORY', 'r1', 1000, 2000, 'NEW')",
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO media_file (id, content_id, slide_index, media_type, '
+      "source_url, status, attempts, size_bytes) VALUES (1, 1, 0, 'PHOTO', "
+      "'https://example.invalid/a', 'DONE', 0, 500)",
+    );
+    final db = StorizeDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
+
+    final storage = DriftStorageRepo(db);
+    expect((await DriftTargetRepo(db).getById(1))!.username, 'old_user');
+    expect(await storage.retentionOverrides(), isEmpty);
+    expect(await storage.usageByTarget(), [
+      const TargetStorageUsage(targetId: 1, bytes: 500, items: 1),
+    ]);
+    expect(
+      (await db.select(db.mediaFiles).get()).single.sizeBytes,
+      500,
+    );
+    expect((await db.select(db.mediaFiles).get()).single.contentHash, isNull);
+  });
+
+  test('a fresh install is v7 and has the new columns', () async {
+    final db = StorizeDatabase.forTesting(await verifier.startAt(7));
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 7);
+    expect(await DriftStorageRepo(db).retentionOverrides(), isEmpty);
+  });
+
   test('a fresh install has the profile history tables', () async {
     final db = StorizeDatabase.forTesting(await verifier.startAt(6));
     addTearDown(db.close);

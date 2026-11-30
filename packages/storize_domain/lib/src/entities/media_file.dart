@@ -23,6 +23,7 @@ final class MediaFile {
     this.durationMs,
     this.sizeBytes,
     this.downloadedAt,
+    this.contentHash,
   });
 
   /// The [id] of an entity that has not been stored yet.
@@ -85,6 +86,10 @@ final class MediaFile {
   /// When the download finished (UTC).
   final DateTime? downloadedAt;
 
+  /// The SHA-256 (lower-case hex) of the saved file, or null until it is
+  /// known (FR-85). Two saved files with the same hash have the same bytes.
+  final String? contentHash;
+
   /// Returns a copy with the given fields replaced. Pass null to clear a
   /// nullable field.
   MediaFile copyWith({
@@ -102,6 +107,7 @@ final class MediaFile {
     Object? durationMs = unset,
     Object? sizeBytes = unset,
     Object? downloadedAt = unset,
+    Object? contentHash = unset,
   }) => MediaFile(
     id: id ?? this.id,
     contentId: contentId ?? this.contentId,
@@ -119,6 +125,7 @@ final class MediaFile {
     durationMs: pick<int>(durationMs, this.durationMs),
     sizeBytes: pick<int>(sizeBytes, this.sizeBytes),
     downloadedAt: pick<DateTime>(downloadedAt, this.downloadedAt),
+    contentHash: pick<String>(contentHash, this.contentHash),
   );
 
   @override
@@ -140,7 +147,8 @@ final class MediaFile {
           other.height == height &&
           other.durationMs == durationMs &&
           other.sizeBytes == sizeBytes &&
-          other.downloadedAt == downloadedAt);
+          other.downloadedAt == downloadedAt &&
+          other.contentHash == contentHash);
 
   @override
   int get hashCode => Object.hash(
@@ -160,6 +168,7 @@ final class MediaFile {
     durationMs,
     sizeBytes,
     downloadedAt,
+    contentHash,
   );
 
   /// Redacts [sourceUrl] and [contentUri].

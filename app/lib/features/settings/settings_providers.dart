@@ -91,6 +91,7 @@ final applyRetentionProvider = Provider<ApplyRetention>(
     checkRuns: ref.watch(checkRunRepoProvider),
     deleteContent: ref.watch(deleteContentProvider),
     clock: ref.watch(clockProvider),
+    storage: ref.watch(storageRepoProvider),
   ),
 );
 
@@ -107,25 +108,18 @@ final class RetentionPreview {
   final int bytes;
 }
 
-/// The preview for `days`, computed with [isRetentionEligible] so it matches
-/// what [ApplyRetention] deletes.
+/// The preview for `days`, computed by [PreviewRetention] with the same
+/// selection as [ApplyRetention] (accounts with their own window stay as they
+/// are), so it matches what is deleted.
 final FutureProviderFamily<RetentionPreview, int> retentionPreviewProvider =
     FutureProvider.family<RetentionPreview, int>((ref, days) async {
-      final cutoff = ref
-          .watch(clockProvider)
-          .now()
-          .subtract(Duration(days: days));
-      final candidates = await ref.watch(contentRepoProvider).olderThan(cutoff);
-      var items = 0;
-      var bytes = 0;
-      for (final item in candidates) {
-        if (!isRetentionEligible(item, cutoff)) continue;
-        items++;
-        for (final media in item.media) {
-          bytes += media.sizeBytes ?? 0;
-        }
-      }
-      return RetentionPreview(items: items, bytes: bytes);
+      final r = await PreviewRetention(
+        settings: ref.watch(settingsRepoProvider),
+        content: ref.watch(contentRepoProvider),
+        storage: ref.watch(storageRepoProvider),
+        clock: ref.watch(clockProvider),
+      ).forGlobal(days);
+      return RetentionPreview(items: r.items, bytes: r.bytes);
     });
 
 /// The S-12 write actions. Widgets call these; they never touch the repo.

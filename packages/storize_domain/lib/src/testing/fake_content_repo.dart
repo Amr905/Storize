@@ -78,6 +78,20 @@ final class FakeContentRepo implements ContentRepo, StoryActivityRepo {
 
   ContentWithMedia _join(Content c) => ContentWithMedia(c, _slides(c.id));
 
+  /// Every media file, for fakes and tests that read the whole store.
+  List<MediaFile> get allMedia => List.unmodifiable(_media.values);
+
+  /// The content row with [id], or null.
+  Content? contentRow(int id) => _contents[id];
+
+  /// Notifies watchers after a sibling fake changed stored rows.
+  void notifyChanged() => _feed.notify();
+
+  /// Replaces a stored media file without validation (sibling fakes).
+  void putMedia(MediaFile file) {
+    if (_media.containsKey(file.id)) _media[file.id] = file;
+  }
+
   int _newestFirst(Content a, Content b) {
     final byTime = b.postedAt.compareTo(a.postedAt);
     return byTime != 0 ? byTime : b.id.compareTo(a.id);

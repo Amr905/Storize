@@ -12,6 +12,7 @@ import 'package:storize_app/features/preview/preview_page.dart';
 import 'package:storize_app/features/preview/preview_providers.dart';
 import 'package:storize_app/features/settings/settings_format.dart';
 import 'package:storize_app/features/settings/settings_providers.dart';
+import 'package:storize_app/features/storage/retention_picker.dart';
 import 'package:storize_app/features/targets/expiring_badge.dart';
 import 'package:storize_app/features/targets/profile_history_row.dart';
 import 'package:storize_app/features/targets/remove_target_dialog.dart';
@@ -309,6 +310,7 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
           const SizedBox(height: StorizeSpacing.s12),
           TargetHistorySection(target: target),
           ProfileHistoryRow(targetId: target.id, username: target.username),
+          TargetRetentionRow(targetId: target.id, username: target.username),
           const SizedBox(height: StorizeSpacing.s16),
           const SizedBox(height: StorizeSpacing.s12),
           Text(

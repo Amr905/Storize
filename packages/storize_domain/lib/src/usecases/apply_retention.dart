@@ -4,6 +4,7 @@ import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/repos/check_run_repo.dart';
 import 'package:storize_domain/src/repos/content_repo.dart';
 import 'package:storize_domain/src/repos/settings_repo.dart';
+import 'package:storize_domain/src/repos/storage_repo.dart';
 import 'package:storize_domain/src/usecases/delete_content.dart';
 import 'package:storize_model/storize_model.dart';
 
@@ -56,6 +57,96 @@ bool isRetentionEligible(ContentWithMedia item, DateTime cutoff) =>
     item.content.postedAt.isBefore(cutoff) &&
     _lastSeenByStorize(item).isBefore(cutoff);
 
+/// The days that apply to an account: its own value, else the global one.
+///
+/// Null means keep forever. A non-positive value is treated as off for safety.
+/// An override wins even when the global setting is off (FR-85).
+int? effectiveRetentionDays(
+  int targetId, {
+  required int? globalDays,
+  required Map<int, int> overrides,
+}) {
+  final days = overrides.containsKey(targetId)
+      ? overrides[targetId]
+      : globalDays;
+  return days == null || days <= 0 ? null : days;
+}
+
+/// What a retention run would act on.
+@immutable
+final class RetentionPlan {
+  /// Creates a plan.
+  RetentionPlan({
+    required List<ContentWithMedia> eligible,
+    this.futureDated = 0,
+  }) : eligible = List.unmodifiable(eligible);
+
+  /// Items to delete.
+  final List<ContentWithMedia> eligible;
+
+  /// Candidates left alone because a timestamp lies after `now`.
+  final int futureDated;
+}
+
+/// The oldest-allowed cutoff to pre-filter by `postedAt`: the one for the
+/// shortest window in use, or null when nothing is ever deleted.
+DateTime? retentionCandidateCutoff(
+  DateTime now, {
+  required int? globalDays,
+  required Map<int, int> overrides,
+}) {
+  int? shortest;
+  for (final d in [globalDays, ...overrides.values]) {
+    if (d == null || d <= 0) continue;
+    if (shortest == null || d < shortest) shortest = d;
+  }
+  if (shortest == null) return null;
+  return now.subtract(
+    Duration(
+      days: shortest > ApplyRetention.maxDays
+          ? ApplyRetention.maxDays
+          : shortest,
+    ),
+  );
+}
+
+/// Picks what retention deletes from [candidates], with each account's own
+/// window. Used by [ApplyRetention] and by the previews, so a preview always
+/// matches the deletion.
+///
+/// A candidate is looked at only when its `postedAt` is before its own cutoff.
+/// Then a timestamp after [now] excludes it (counted in
+/// [RetentionPlan.futureDated]); otherwise [isRetentionEligible] decides.
+RetentionPlan planRetention(
+  Iterable<ContentWithMedia> candidates, {
+  required DateTime now,
+  required int? globalDays,
+  required Map<int, int> overrides,
+}) {
+  final eligible = <ContentWithMedia>[];
+  var futureDated = 0;
+  for (final item in candidates) {
+    final days = effectiveRetentionDays(
+      item.content.targetId,
+      globalDays: globalDays,
+      overrides: overrides,
+    );
+    if (days == null) continue;
+    final cutoff = now.subtract(
+      Duration(
+        days: days > ApplyRetention.maxDays ? ApplyRetention.maxDays : days,
+      ),
+    );
+    if (!item.content.postedAt.isBefore(cutoff)) continue;
+    if (_lastSeenByStorize(item).isAfter(now)) {
+      futureDated++;
+    } else if (isRetentionEligible(item, cutoff)) {
+      eligible.add(item);
+    }
+  }
+  return RetentionPlan(eligible: eligible, futureDated: futureDated);
+}
+
 DateTime _lastSeenByStorize(ContentWithMedia item) {
   var latest = item.content.detectedAt;
   for (final m in item.media) {
@@ -73,6 +164,9 @@ DateTime _lastSeenByStorize(ContentWithMedia item) {
 ///   `postedAt`; since an item is posted before it is detected, the extra
 ///   check can only narrow that set. Exactly N days old is kept, N days and
 ///   1 ms is deleted.
+/// - **Per account (FR-85):** an account with its own value uses it instead of
+///   the global one, also when the global setting is off. See
+///   [effectiveRetentionDays]; the selection is [planRetention].
 /// - `retentionDays` null means off. A non-positive value is treated as off
 ///   too, for safety (`AppSettings` already forbids it).
 /// - Deletion follows [DeleteContent]: a failed item keeps its rows and is
@@ -100,6 +194,7 @@ final class ApplyRetention {
     required this._checkRuns,
     required this._deleteContent,
     required this._clock,
+    this._storage,
     this.maxIdleGap = const Duration(days: 30),
   });
 
@@ -116,31 +211,36 @@ final class ApplyRetention {
   final DeleteContent _deleteContent;
   final Clock _clock;
 
+  /// Per-account windows (FR-85). Null: every account follows the global one.
+  final StorageRepo? _storage;
+
   /// Runs one retention pass.
   Future<RetentionResult> call() async {
-    final days = (await _settings.get()).retentionDays;
-    if (days == null || days <= 0) {
+    final global = (await _settings.get()).retentionDays;
+    final overrides = await _storage?.retentionOverrides() ?? const {};
+    final now = _clock.now();
+    final cutoff = retentionCandidateCutoff(
+      now,
+      globalDays: global,
+      overrides: overrides,
+    );
+    if (cutoff == null) {
       return const RetentionResult(skipped: RetentionSkip.disabled);
     }
-    final now = _clock.now();
     if (await _referenceLooksWrong(now)) {
       return const RetentionResult(skipped: RetentionSkip.clockSkew);
     }
-    final cutoff = now.subtract(
-      Duration(days: days > maxDays ? maxDays : days),
+    final plan = planRetention(
+      await _content.olderThan(cutoff),
+      now: now,
+      globalDays: global,
+      overrides: overrides,
     );
-    final candidates = await _content.olderThan(cutoff);
-    final eligible = <ContentWithMedia>[];
-    var futureDated = 0;
-    for (final item in candidates) {
-      if (_lastSeenByStorize(item).isAfter(now)) {
-        futureDated++;
-      } else if (isRetentionEligible(item, cutoff)) {
-        eligible.add(item);
-      }
-    }
-    final deletion = await _deleteContent.deleteLoaded(eligible);
-    return RetentionResult(deletion: deletion, skippedFutureDated: futureDated);
+    final deletion = await _deleteContent.deleteLoaded(plan.eligible);
+    return RetentionResult(
+      deletion: deletion,
+      skippedFutureDated: plan.futureDated,
+    );
   }
 
   Future<bool> _referenceLooksWrong(DateTime now) async {

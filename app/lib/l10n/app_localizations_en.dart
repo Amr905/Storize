@@ -2940,4 +2940,218 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phViewerTitle => 'Profile picture';
+
+  @override
+  String get stgManageRow => 'Manage storage';
+
+  @override
+  String get stgManageRowHint =>
+      'Space per account, keep last days, duplicates';
+
+  @override
+  String get stgTitle => 'Storage';
+
+  @override
+  String stgTotal(String size, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return 'Total: $size in $_temp0';
+  }
+
+  @override
+  String get stgNone => 'Nothing saved yet.';
+
+  @override
+  String get stgLoadError => 'Could not calculate the storage.';
+
+  @override
+  String get stgRetry => 'Try again';
+
+  @override
+  String stgRowSummary(String size, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$size · $_temp0';
+  }
+
+  @override
+  String stgRowA11y(String username, String size, int count, String keep) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '@$username, $size, $_temp0, $keep';
+  }
+
+  @override
+  String stgBarA11y(int percent) {
+    return '$percent percent of the largest account';
+  }
+
+  @override
+  String get stgKeepFollow => 'Follow global';
+
+  @override
+  String stgKeepLast(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Keep last $_temp0';
+  }
+
+  @override
+  String get stgKeepRowTitle => 'Keep last days';
+
+  @override
+  String get stgKeepSheetHint =>
+      'Overrides Keep downloads for this account, also when the global setting is Forever.';
+
+  @override
+  String get stgKeepConfirmTitle => 'Delete older downloads now?';
+
+  @override
+  String stgKeepConfirmBody(String username, int count, String size, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '@$username: $_temp0 ($size) older than $_temp1 will be deleted now.';
+  }
+
+  @override
+  String get stgKeepConfirm => 'Delete now';
+
+  @override
+  String get stgCancel => 'Cancel';
+
+  @override
+  String get stgDuplicatesRow => 'Find duplicates';
+
+  @override
+  String get stgDuplicatesRowHint => 'Same file saved more than once';
+
+  @override
+  String get stgDupTitle => 'Duplicates';
+
+  @override
+  String stgDupScanning(int done, int total) {
+    return 'Checking files… $done of $total';
+  }
+
+  @override
+  String stgDupScanningA11y(int done, int total) {
+    return 'Checking files, $done of $total';
+  }
+
+  @override
+  String get stgDupStop => 'Stop';
+
+  @override
+  String get stgDupStopped => 'Stopped. Showing what was found so far.';
+
+  @override
+  String stgDupSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files were skipped because they are missing.',
+      one: '1 file was skipped because it is missing.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get stgDupNone => 'No duplicates found.';
+
+  @override
+  String stgDupGroupTitle(int count, String size) {
+    return '$count copies · $size each';
+  }
+
+  @override
+  String get stgDupCopyKeep => 'Keep';
+
+  @override
+  String get stgDupCopyDelete => 'Delete';
+
+  @override
+  String stgDupCopyA11y(
+    String username,
+    String date,
+    String size,
+    String action,
+  ) {
+    return '@$username, $date, $size, $action';
+  }
+
+  @override
+  String stgDupDeleteButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count extras',
+      one: '1 extra',
+    );
+    return 'Delete $_temp0';
+  }
+
+  @override
+  String get stgDupConfirmTitle => 'Delete duplicate copies?';
+
+  @override
+  String stgDupConfirmBody(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0 ($size) will be deleted. One copy of each stays.';
+  }
+
+  @override
+  String get stgDupConfirm => 'Delete';
+
+  @override
+  String stgDupDone(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return 'Deleted $_temp0, freed $size.';
+  }
+
+  @override
+  String stgDupDoneSkipped(String done, int skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      skipped,
+      locale: localeName,
+      other: '$skipped files were kept',
+      one: '1 file was kept',
+    );
+    return '$done $_temp0 because the copies changed or deleting would remove the last copy.';
+  }
 }

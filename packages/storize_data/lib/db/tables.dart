@@ -89,6 +89,9 @@ class Targets extends Table {
   TextColumn get checkCadence => text()
       .map(const CheckCadenceConverter())
       .withDefault(const Constant('AUTO'))();
+  // Added in schema v7 (T-068, FR-85): keep-last-N-days for this account. Null
+  // follows the global setting; a value overrides it.
+  IntColumn get retentionDays => integer().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [
@@ -152,6 +155,7 @@ class Contents extends Table {
 /// `media_file`: one downloadable file (a story, or one slide of a post).
 @DataClassName('MediaFileRow')
 @TableIndex(name: 'idx_media_file_status', columns: {#status})
+@TableIndex(name: 'idx_media_file_content_hash', columns: {#contentHash})
 class MediaFiles extends Table {
   @override
   String get tableName => 'media_file';
@@ -174,6 +178,8 @@ class MediaFiles extends Table {
   IntColumn get sizeBytes => integer().nullable()();
   IntColumn get downloadedAt =>
       integer().nullable().map(const EpochMsConverter())();
+  // Added in schema v7 (T-068, FR-85): SHA-256 (hex) of the saved file.
+  TextColumn get contentHash => text().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [

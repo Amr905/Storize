@@ -113,6 +113,8 @@ void main() {
         'last_check_outcome': 'TEXT',
         'last_check_code': 'TEXT',
         'check_cadence': 'TEXT',
+        // Schema v7 (T-068, FR-85).
+        'retention_days': 'INTEGER',
       },
       'content': {
         'id': 'INTEGER',
@@ -150,6 +152,8 @@ void main() {
         'duration_ms': 'INTEGER',
         'size_bytes': 'INTEGER',
         'downloaded_at': 'INTEGER',
+        // Schema v7 (T-068, FR-85).
+        'content_hash': 'TEXT',
       },
       'check_run': {
         'id': 'INTEGER',
@@ -294,6 +298,7 @@ void main() {
         'idx_content_kind_posted_at': 'content',
         'idx_content_target_kind_posted_at': 'content',
         'idx_media_file_status': 'media_file',
+        'idx_media_file_content_hash': 'media_file',
         'idx_check_run_scope_started_at': 'check_run',
         'idx_activity_event_at': 'activity_event',
         'idx_profile_snapshot_target_taken_at': 'profile_snapshot',

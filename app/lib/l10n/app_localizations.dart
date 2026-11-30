@@ -4522,6 +4522,233 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile picture'**
   String get phViewerTitle;
+
+  /// Settings Storage section row that opens the storage tools page (FR-85).
+  ///
+  /// In en, this message translates to:
+  /// **'Manage storage'**
+  String get stgManageRow;
+
+  /// Subtitle of the manage storage row.
+  ///
+  /// In en, this message translates to:
+  /// **'Space per account, keep last days, duplicates'**
+  String get stgManageRowHint;
+
+  /// Title of the storage tools page.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get stgTitle;
+
+  /// Total space used at the top of the storage page.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {size} in {count, plural, =1{1 item} other{{count} items}}'**
+  String stgTotal(String size, int count);
+
+  /// Empty state of the storage page.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet.'**
+  String get stgNone;
+
+  /// Error state of the storage page.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not calculate the storage.'**
+  String get stgLoadError;
+
+  /// Retry button of the storage page.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get stgRetry;
+
+  /// Account row subtitle on the storage page: size and item count.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} · {count, plural, =1{1 item} other{{count} items}}'**
+  String stgRowSummary(String size, int count);
+
+  /// Spoken description of an account row on the storage page.
+  ///
+  /// In en, this message translates to:
+  /// **'@{username}, {size}, {count, plural, =1{1 item} other{{count} items}}, {keep}'**
+  String stgRowA11y(String username, String size, int count, String keep);
+
+  /// Spoken description of the size bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} percent of the largest account'**
+  String stgBarA11y(int percent);
+
+  /// Per-account keep choice: use the global Keep downloads setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow global'**
+  String get stgKeepFollow;
+
+  /// Per-account keep choice and row value.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep last {days, plural, =1{1 day} other{{days} days}}'**
+  String stgKeepLast(int days);
+
+  /// Title of the per-account retention row and sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep last days'**
+  String get stgKeepRowTitle;
+
+  /// Hint in the per-account retention sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Overrides Keep downloads for this account, also when the global setting is Forever.'**
+  String get stgKeepSheetHint;
+
+  /// Title of the confirmation when a per-account window would delete items.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete older downloads now?'**
+  String get stgKeepConfirmTitle;
+
+  /// Body of the per-account retention confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'@{username}: {count, plural, =1{1 item} other{{count} items}} ({size}) older than {days, plural, =1{1 day} other{{days} days}} will be deleted now.'**
+  String stgKeepConfirmBody(String username, int count, String size, int days);
+
+  /// Confirm button of the per-account retention confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete now'**
+  String get stgKeepConfirm;
+
+  /// Cancel button on the storage pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get stgCancel;
+
+  /// Row on the storage page that scans for duplicate files.
+  ///
+  /// In en, this message translates to:
+  /// **'Find duplicates'**
+  String get stgDuplicatesRow;
+
+  /// Subtitle of the find duplicates row.
+  ///
+  /// In en, this message translates to:
+  /// **'Same file saved more than once'**
+  String get stgDuplicatesRowHint;
+
+  /// Title of the duplicates review page.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicates'**
+  String get stgDupTitle;
+
+  /// Progress text of the duplicate scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking files… {done} of {total}'**
+  String stgDupScanning(int done, int total);
+
+  /// Spoken progress of the duplicate scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking files, {done} of {total}'**
+  String stgDupScanningA11y(int done, int total);
+
+  /// Button that cancels the duplicate scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stgDupStop;
+
+  /// Notice after the user stopped the scan.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Showing what was found so far.'**
+  String get stgDupStopped;
+
+  /// Notice about files the scan could not read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file was skipped because it is missing.} other{{count} files were skipped because they are missing.}}'**
+  String stgDupSkipped(int count);
+
+  /// Empty state of the duplicates page.
+  ///
+  /// In en, this message translates to:
+  /// **'No duplicates found.'**
+  String get stgDupNone;
+
+  /// Header of one duplicate group.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} copies · {size} each'**
+  String stgDupGroupTitle(int count, String size);
+
+  /// Label of a copy that stays.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get stgDupCopyKeep;
+
+  /// Label of a copy chosen for deletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get stgDupCopyDelete;
+
+  /// Spoken description of one copy in a duplicate group.
+  ///
+  /// In en, this message translates to:
+  /// **'@{username}, {date}, {size}, {action}'**
+  String stgDupCopyA11y(
+    String username,
+    String date,
+    String size,
+    String action,
+  );
+
+  /// Button that deletes the chosen duplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count, plural, =1{1 extra} other{{count} extras}}'**
+  String stgDupDeleteButton(int count);
+
+  /// Title of the duplicates confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete duplicate copies?'**
+  String get stgDupConfirmTitle;
+
+  /// Body of the duplicates confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}} ({size}) will be deleted. One copy of each stays.'**
+  String stgDupConfirmBody(int count, String size);
+
+  /// Confirm button of the duplicates dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get stgDupConfirm;
+
+  /// Snackbar after deleting duplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {count, plural, =1{1 file} other{{count} files}}, freed {size}.'**
+  String stgDupDone(int count, String size);
+
+  /// Snackbar part about files that were not deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} {skipped, plural, =1{1 file was kept} other{{skipped} files were kept}} because the copies changed or deleting would remove the last copy.'**
+  String stgDupDoneSkipped(String done, int skipped);
 }
 
 class _AppLocalizationsDelegate

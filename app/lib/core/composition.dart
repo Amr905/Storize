@@ -67,6 +67,7 @@ final class CompositionParts {
     this.moveScheduler,
     this.moveNotifier,
     this.profilePictures,
+    this.hasher,
     this.clock = const SystemClock(),
     this.governorConfig = const GovernorConfig(),
     this.allowUnmetered = false,
@@ -164,6 +165,10 @@ final class CompositionParts {
   /// Where profile pictures are kept privately (FR-84). Null in tests: the
   /// profile history then keeps the text only.
   final ProfilePictureStore? profilePictures;
+
+  /// Hashes saved files for the duplicate finder (FR-85). Null in tests: new
+  /// downloads then get no hash and the scan cannot backfill.
+  final ContentHasher? hasher;
 
   /// Where page discovery (`doc_id`s, page tokens) is shared across isolates
   /// (secure storage in production). Null: memory only, and no foreground
@@ -264,6 +269,7 @@ final class AppComposition {
     required this.checkRuns,
     required this.leases,
     required this.profileHistory,
+    required this.storageRepo,
     required this.recordProfileSnapshot,
     required this.profileHistoryPass,
     this.thumbnails,
@@ -448,6 +454,7 @@ final class AppComposition {
       clock: clock,
       leases: leases,
       thumbnails: thumbnails,
+      hasher: parts.hasher,
       holder: '$holderId-dl',
       displayName: displayNameFor,
       relativeDir: relativeDirFor,
@@ -458,6 +465,7 @@ final class AppComposition {
           : StorageTarget.gallery,
     );
     final profileHistory = DriftProfileHistoryRepo(db);
+    final storageRepo = DriftStorageRepo(db);
     final recordProfileSnapshot = RecordProfileSnapshot(
       history: profileHistory,
       platform: platform,
@@ -490,6 +498,7 @@ final class AppComposition {
       checkRuns: checkRuns,
       leases: leases,
       profileHistory: profileHistory,
+      storageRepo: storageRepo,
       recordProfileSnapshot: recordProfileSnapshot,
       profileHistoryPass: ProfileHistoryPass(
         platform: platform,
@@ -577,6 +586,7 @@ final class AppComposition {
         checkRuns: checkRuns,
         deleteContent: deleteContent,
         clock: clock,
+        storage: storageRepo,
       ),
       detectGaps: DetectGaps(
         checkRuns: checkRuns,
@@ -624,6 +634,9 @@ final class AppComposition {
 
   /// The saved profile versions (FR-84).
   final ProfileHistoryRepo profileHistory;
+
+  /// Space per account, per-account retention and hashes (FR-85).
+  final StorageRepo storageRepo;
 
   /// Keeps a copy of a profile when it changes (FR-84).
   final RecordProfileSnapshot recordProfileSnapshot;
