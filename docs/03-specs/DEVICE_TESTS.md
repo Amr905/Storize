@@ -203,6 +203,10 @@ On 401, 403, 429 or a checkpoint: write the status, stop, do not retry.
 | D6 | First open: in-page discovery (ops >= 3 in the log) and "Check now" downloads (T-048) | | | |
 | D7 | In-page fetch (T-050): Check now downloads today's story and post; adding an account resolves at once | | | |
 | D8 | Profile preview (T-052): preview shows stories and posts; Save all puts the files in `Pictures/Storize/<user>/` | | | |
+| D9 | Share into Storize and save from link (T-060): share intent opens the right screen once; a highlight link records its owner | | | |
+| D10 | Two Instagram logins (T-071): switching logins leaves no cookie or web storage of the previous one; checks spread across both; one paused, the other continues | | | |
+| D11 | Native pieces added in v0.5/v0.6 run on a phone: WebP thumbnails (T-062), backup save/open/share (T-069) | | | |
+| D12 | v0.6 smoke: best quality, expiry alert, check frequency, profile history, storage tools, story player and calendar | | | |
 | C | 24 h soak (see SOAK.md) | | | |
 
 ## D5. Background check works after opening the app once (T-045, replaces T-044)
@@ -238,6 +242,37 @@ On 401, 403, 429 or a checkpoint: write the status, stop, do not retry.
 4. The account is listed as paused (preview only) and no check visits it. Tap **Track this account automatically**: it becomes active.
 5. Open S-09 of a tracked account, tap **Preview & save**. **Expected:** the same screen; saved items already show the check.
 6. **FAIL if:** a query logs `start` and no end line within 30 s (copy the last `[governor]` line), or `[preview] ... failure=` repeats.
+
+## D9. Share into Storize and save from link (T-060)
+**Needs:** Phone A, test account, the Instagram app.
+1. In Instagram, share a post to Storize. **Expected:** Storize opens **one** "Save from link" screen (no second copy of the app in Recents, no screen opened twice when you go back and share again).
+2. Save it. **Expected:** the file is in `Pictures/Storize/<username>/`.
+3. Share a highlight link. **Expected:** the saved item shows the highlight owner's username (not empty, not your own).
+4. **FAIL if:** a second app window opens, the screen opens twice, or the owner is missing. Write the link type only (post, reel, story, highlight), never the link.
+
+## D10. Two Instagram logins (T-071)
+**Needs:** Phone A, two test Instagram accounts (A and B), 3+ tracked accounts with active stories.
+1. Settings → Instagram logins → Add another login; log in with B. **Expected:** A is still listed as logged in; B is listed; A has the main badge.
+2. Tap Check now, then run a background check. **Expected:** the diagnostics show checks on both logins (login ids only); stories are saved.
+3. **Cookie isolation:** after a check that used both logins has ended, the debug inspector's instagram.com cookie count is **0** (each session is wiped when it closes; see A6). Neither Instagram account shows a security alert or a "new login" notice after the check.
+4. On B, log out from the logins page. **Expected:** A keeps working; B's row disappears; no "session expired" for A.
+5. **FAIL if:** both sessions' cookies are present at once, a check on B runs as A (Instagram shows activity on the wrong account), or logging out B affects A. Stop at once.
+
+## D11. Native pieces added in v0.5/v0.6
+**Needs:** Phone A.
+1. **Thumbnails (T-062):** after a check saves a photo and a video, the Library tiles show pictures (not placeholders) within a few seconds; `Android/data/<app>/files/.../thumbs/` holds `.webp` files.
+2. **Backup (T-069):** Settings → Backup and restore → Export → **Save**: the system "save as" screen opens in Downloads; save it; the file is in Downloads. **Share**: the share sheet offers the JSON file. **Restore from file**: the system picker opens; pick the file; a preview shows "N new, M already here".
+3. Open the backup file in a text viewer. **Expected:** usernames and settings only; no `sessionid`, `csrftoken`, PIN or file paths.
+4. **FAIL if:** any screen does not open, the app crashes, or the file contains a cookie or token. Do not share the file.
+
+## D12. v0.6 smoke
+**Needs:** Phone A, test account, tracked accounts with stories and posts.
+1. **Best quality (T-064):** a saved photo opens at full resolution (Details shows the width, e.g. 1080 or more).
+2. **Expiry alert (T-065):** with a story within 2 h of expiring and not saved, an "expiring" alert appears with "Check now".
+3. **Check frequency (T-066):** an account's page shows a "Check frequency" row; Health shows "every N min".
+4. **Profile history (T-067):** a day after adding an account, its "Profile history" row shows at least 1 version; the picture opens full screen.
+5. **Storage tools (T-068):** Settings → Storage lists accounts by size; Find duplicates runs and can be stopped; deleting an extra copy keeps the other.
+6. **Story player and calendar (T-070):** Play stories auto-advances, tap left/right works, holding pauses; the Library calendar marks days and tapping a day shows that day.
 
 ## Open questions
 - The debug actions named above ("page-mode story load", "run check now", "run the probe", cookie count, Library seed) belong to the app wiring. Any that do not exist yet make their tests "blocked"; the Lead decides whether to add them before the soak.
