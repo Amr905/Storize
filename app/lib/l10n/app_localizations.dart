@@ -4577,12 +4577,6 @@ abstract class AppLocalizations {
   /// **'@{username}, {size}, {count, plural, =1{1 item} other{{count} items}}, {keep}'**
   String stgRowA11y(String username, String size, int count, String keep);
 
-  /// Spoken description of the size bar.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent} percent of the largest account'**
-  String stgBarA11y(int percent);
-
   /// Per-account keep choice: use the global Keep downloads setting.
   ///
   /// In en, this message translates to:
@@ -4749,6 +4743,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{done} {skipped, plural, =1{1 file was kept} other{{skipped} files were kept}} because the copies changed or deleting would remove the last copy.'**
   String stgDupDoneSkipped(String done, int skipped);
+
+  /// S-12 section header for backup and restore (FR-86).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup and restore'**
+  String get setSectionBackup;
+
+  /// Settings row: save the account list and settings to one file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export backup'**
+  String get bkpExportRow;
+
+  /// Subtitle of the export backup row.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts and settings in one file. No downloads, login or PIN.'**
+  String get bkpExportHint;
+
+  /// Settings row: read a backup file.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from file'**
+  String get bkpRestoreRow;
+
+  /// Subtitle of the restore row; states that existing accounts are not overwritten.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds accounts you do not track yet. Accounts you already track stay as they are.'**
+  String get bkpRestoreHint;
+
+  /// Title of the sheet that offers to share or save the backup file.
+  ///
+  /// In en, this message translates to:
+  /// **'Export backup'**
+  String get bkpExportTitle;
+
+  /// Body of the export sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The file lists your accounts, their options and your settings. It has no downloads, cookies, passwords or PIN.'**
+  String get bkpExportBody;
+
+  /// Button: open the system share sheet with the backup file.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get bkpShare;
+
+  /// Button: save the backup file to a folder the user picks, such as Downloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Downloads'**
+  String get bkpSave;
+
+  /// Snackbar after the backup file was saved or shared.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get bkpSaved;
+
+  /// Snackbar when the phone helper for files is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'This build cannot open the share sheet or file picker yet.'**
+  String get bkpUnavailable;
+
+  /// Snackbar when saving, sharing or reading the file failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish. Try again.'**
+  String get bkpFailed;
+
+  /// Error when the chosen file is not a backup (not JSON or wrong format).
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Storize backup.'**
+  String get bkpErrNotBackup;
+
+  /// Error when the backup has no usable version.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has no valid version number.'**
+  String get bkpErrVersion;
+
+  /// Error when the backup version is newer than this app understands.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup was made by a newer version of Storize. Update the app and try again.'**
+  String get bkpErrNewer;
+
+  /// Error when the file is over the size limit.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too big to be a backup.'**
+  String get bkpErrTooLarge;
+
+  /// Error when the file has more accounts than allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup lists too many accounts.'**
+  String get bkpErrTooMany;
+
+  /// Title of the restore preview sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore backup'**
+  String get bkpPreviewTitle;
+
+  /// Preview line: accounts that will be added.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new account will be added} other{{count} new accounts will be added}}'**
+  String bkpPreviewNew(int count);
+
+  /// Preview line: accounts skipped because they exist; their options are not overwritten.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 account is already tracked and stays unchanged} other{{count} accounts are already tracked and stay unchanged}}'**
+  String bkpPreviewPresent(int count);
+
+  /// Preview line: accounts skipped for the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 account is skipped because the account limit is reached} other{{count} accounts are skipped because the account limit is reached}}'**
+  String bkpPreviewOver(int count);
+
+  /// Preview line: unusable entries skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry is not valid and is skipped} other{{count} entries are not valid and are skipped}}'**
+  String bkpPreviewInvalid(int count);
+
+  /// Preview note about the delayed lookup.
+  ///
+  /// In en, this message translates to:
+  /// **'New accounts are looked up when Instagram can be reached. Nothing is sent to Instagram now.'**
+  String get bkpPreviewLookup;
+
+  /// Header above the list of settings that differ from the backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings that differ'**
+  String get bkpPreviewSettingsHeader;
+
+  /// Switch label in the restore preview; off by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace my settings with the backup\'s?'**
+  String get bkpReplaceSettings;
+
+  /// Hint under the replace settings switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Instagram login and app lock are never changed.'**
+  String get bkpReplaceSettingsHint;
+
+  /// Preview text when nothing would change.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to restore from this file.'**
+  String get bkpNothingToDo;
+
+  /// Confirm button of the restore preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get bkpRestoreAction;
+
+  /// Snackbar after a restore.
+  ///
+  /// In en, this message translates to:
+  /// **'{added, plural, =0{No accounts added} =1{1 account added} other{{added} accounts added}}. {present} already tracked.'**
+  String bkpRestoreDone(int added, int present);
+
+  /// Snackbar part appended when settings were replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings replaced.'**
+  String get bkpRestoreDoneSettings;
 }
 
 class _AppLocalizationsDelegate
