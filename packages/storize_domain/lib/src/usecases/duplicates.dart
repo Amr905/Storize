@@ -273,10 +273,21 @@ final class DeleteDuplicates {
   final RemoveMediaFile _removeSlide;
   final DiagnosticLog? _log;
 
-  /// Deletes the chosen extras.
-  Future<DeleteDuplicatesResult> call(
-    Iterable<DuplicateDeletion> choices,
-  ) async {
+  /// Runs one at a time in this isolate, whichever instance is used, so two
+  /// overlapping requests (a page left and opened again mid-delete) can never
+  /// each pass the keeper check and remove every copy (T-068 QA-1).
+  static Future<void> _queue = Future<void>.value();
+
+  /// Deletes the chosen extras. Calls are serialised: each one reads its
+  /// groups again only after the previous call has finished.
+  Future<DeleteDuplicatesResult> call(Iterable<DuplicateDeletion> choices) {
+    final list = choices.toList(growable: false);
+    final run = _queue.then((_) => _run(list));
+    _queue = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
+
+  Future<DeleteDuplicatesResult> _run(List<DuplicateDeletion> choices) async {
     final merged = <String, Set<int>>{};
     for (final c in choices) {
       merged.putIfAbsent(c.hash, () => {}).addAll(c.mediaFileIds);

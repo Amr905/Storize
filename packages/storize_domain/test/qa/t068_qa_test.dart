@@ -60,7 +60,6 @@ void main() {
 
   test(
     'RACE: two complementary deletions run together never leave zero',
-    skip: 'QA-T068-1: DeleteDuplicates is not serialised',
     () async {
       final x = await twin(a, 'x', 'h');
       final y = await twin(b, 'y', 'h');
@@ -75,7 +74,6 @@ void main() {
 
   test(
     'RACE: the same deletion twice at once does not double count',
-    skip: 'QA-T068-1: DeleteDuplicates is not serialised',
     () async {
       await twin(a, 'x', 'h');
       final y = await twin(b, 'y', 'h');
