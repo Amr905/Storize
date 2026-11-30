@@ -53,9 +53,16 @@ final class UserMapper {
             user['blocked_by_viewer'].boolOrNull ??
             false,
         avatarUrl: user['profile_pic_url'].stringOrNull,
+        biography: user['biography'].stringOrNull,
+        externalUrl: _nonEmpty(user['external_url'].stringOrNull),
+        hdProfilePicUrl: _nonEmpty(
+          user['hd_profile_pic_url_info']['url'].stringOrNull,
+        ),
       ),
       latestReelMedia: user['latest_reel_media'].unixTimeOrNull,
       mediaCount: user['media_count'].intOrNull,
     );
   }
+
+  static String? _nonEmpty(String? s) => s == null || s.isEmpty ? null : s;
 }

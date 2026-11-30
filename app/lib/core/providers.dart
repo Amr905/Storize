@@ -104,6 +104,20 @@ final moveStateStoreProvider = Provider<MoveStateStore?>((ref) => null);
 /// Starts the background move task (FR-79). Null until wired.
 final moveSchedulerProvider = Provider<MoveScheduler?>((ref) => null);
 
+/// The saved profile versions (FR-84). Null until the composition wires it
+/// (tests that do not use profile history): the S-09 row is then hidden.
+final profileHistoryRepoProvider = Provider<ProfileHistoryRepo?>((ref) => null);
+
+/// Where profile pictures live privately (FR-84). Null until wired.
+final profilePictureStoreProvider = Provider<ProfilePictureStore?>(
+  (ref) => null,
+);
+
+/// Keeps a copy of a profile when it changes (FR-84). Null until wired.
+final recordProfileSnapshotProvider = Provider<RecordProfileSnapshot?>(
+  (ref) => null,
+);
+
 /// [MediaCache].
 final mediaCacheProvider = Provider<MediaCache>(
   (ref) => _unwired('mediaCacheProvider'),

@@ -5922,6 +5922,788 @@ class GovernorLeasesCompanion extends UpdateCompanion<GovernorLeaseRow> {
   }
 }
 
+class $ProfileSnapshotsTable extends ProfileSnapshots
+    with TableInfo<$ProfileSnapshotsTable, ProfileSnapshotRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProfileSnapshotsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<int> targetId = GeneratedColumn<int>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES target (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> takenAt =
+      GeneratedColumn<int>(
+        'taken_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ProfileSnapshotsTable.$convertertakenAt);
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _biographyMeta = const VerificationMeta(
+    'biography',
+  );
+  @override
+  late final GeneratedColumn<String> biography = GeneratedColumn<String>(
+    'biography',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _externalUrlMeta = const VerificationMeta(
+    'externalUrl',
+  );
+  @override
+  late final GeneratedColumn<String> externalUrl = GeneratedColumn<String>(
+    'external_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _picFileRefMeta = const VerificationMeta(
+    'picFileRef',
+  );
+  @override
+  late final GeneratedColumn<String> picFileRef = GeneratedColumn<String>(
+    'pic_file_ref',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _picHashMeta = const VerificationMeta(
+    'picHash',
+  );
+  @override
+  late final GeneratedColumn<String> picHash = GeneratedColumn<String>(
+    'pic_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _picKeyMeta = const VerificationMeta('picKey');
+  @override
+  late final GeneratedColumn<String> picKey = GeneratedColumn<String>(
+    'pic_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    targetId,
+    takenAt,
+    displayName,
+    biography,
+    externalUrl,
+    picFileRef,
+    picHash,
+    picKey,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'profile_snapshot';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProfileSnapshotRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('biography')) {
+      context.handle(
+        _biographyMeta,
+        biography.isAcceptableOrUnknown(data['biography']!, _biographyMeta),
+      );
+    }
+    if (data.containsKey('external_url')) {
+      context.handle(
+        _externalUrlMeta,
+        externalUrl.isAcceptableOrUnknown(
+          data['external_url']!,
+          _externalUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pic_file_ref')) {
+      context.handle(
+        _picFileRefMeta,
+        picFileRef.isAcceptableOrUnknown(
+          data['pic_file_ref']!,
+          _picFileRefMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pic_hash')) {
+      context.handle(
+        _picHashMeta,
+        picHash.isAcceptableOrUnknown(data['pic_hash']!, _picHashMeta),
+      );
+    }
+    if (data.containsKey('pic_key')) {
+      context.handle(
+        _picKeyMeta,
+        picKey.isAcceptableOrUnknown(data['pic_key']!, _picKeyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProfileSnapshotRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProfileSnapshotRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_id'],
+      )!,
+      takenAt: $ProfileSnapshotsTable.$convertertakenAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}taken_at'],
+        )!,
+      ),
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      ),
+      biography: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}biography'],
+      ),
+      externalUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}external_url'],
+      ),
+      picFileRef: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pic_file_ref'],
+      ),
+      picHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pic_hash'],
+      ),
+      picKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pic_key'],
+      ),
+    );
+  }
+
+  @override
+  $ProfileSnapshotsTable createAlias(String alias) {
+    return $ProfileSnapshotsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $convertertakenAt =
+      const EpochMsConverter();
+}
+
+class ProfileSnapshotRow extends DataClass
+    implements Insertable<ProfileSnapshotRow> {
+  final int id;
+  final int targetId;
+  final DateTime takenAt;
+  final String? displayName;
+  final String? biography;
+  final String? externalUrl;
+  final String? picFileRef;
+  final String? picHash;
+  final String? picKey;
+  const ProfileSnapshotRow({
+    required this.id,
+    required this.targetId,
+    required this.takenAt,
+    this.displayName,
+    this.biography,
+    this.externalUrl,
+    this.picFileRef,
+    this.picHash,
+    this.picKey,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['target_id'] = Variable<int>(targetId);
+    {
+      map['taken_at'] = Variable<int>(
+        $ProfileSnapshotsTable.$convertertakenAt.toSql(takenAt),
+      );
+    }
+    if (!nullToAbsent || displayName != null) {
+      map['display_name'] = Variable<String>(displayName);
+    }
+    if (!nullToAbsent || biography != null) {
+      map['biography'] = Variable<String>(biography);
+    }
+    if (!nullToAbsent || externalUrl != null) {
+      map['external_url'] = Variable<String>(externalUrl);
+    }
+    if (!nullToAbsent || picFileRef != null) {
+      map['pic_file_ref'] = Variable<String>(picFileRef);
+    }
+    if (!nullToAbsent || picHash != null) {
+      map['pic_hash'] = Variable<String>(picHash);
+    }
+    if (!nullToAbsent || picKey != null) {
+      map['pic_key'] = Variable<String>(picKey);
+    }
+    return map;
+  }
+
+  ProfileSnapshotsCompanion toCompanion(bool nullToAbsent) {
+    return ProfileSnapshotsCompanion(
+      id: Value(id),
+      targetId: Value(targetId),
+      takenAt: Value(takenAt),
+      displayName: displayName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(displayName),
+      biography: biography == null && nullToAbsent
+          ? const Value.absent()
+          : Value(biography),
+      externalUrl: externalUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(externalUrl),
+      picFileRef: picFileRef == null && nullToAbsent
+          ? const Value.absent()
+          : Value(picFileRef),
+      picHash: picHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(picHash),
+      picKey: picKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(picKey),
+    );
+  }
+
+  factory ProfileSnapshotRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProfileSnapshotRow(
+      id: serializer.fromJson<int>(json['id']),
+      targetId: serializer.fromJson<int>(json['targetId']),
+      takenAt: serializer.fromJson<DateTime>(json['takenAt']),
+      displayName: serializer.fromJson<String?>(json['displayName']),
+      biography: serializer.fromJson<String?>(json['biography']),
+      externalUrl: serializer.fromJson<String?>(json['externalUrl']),
+      picFileRef: serializer.fromJson<String?>(json['picFileRef']),
+      picHash: serializer.fromJson<String?>(json['picHash']),
+      picKey: serializer.fromJson<String?>(json['picKey']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'targetId': serializer.toJson<int>(targetId),
+      'takenAt': serializer.toJson<DateTime>(takenAt),
+      'displayName': serializer.toJson<String?>(displayName),
+      'biography': serializer.toJson<String?>(biography),
+      'externalUrl': serializer.toJson<String?>(externalUrl),
+      'picFileRef': serializer.toJson<String?>(picFileRef),
+      'picHash': serializer.toJson<String?>(picHash),
+      'picKey': serializer.toJson<String?>(picKey),
+    };
+  }
+
+  ProfileSnapshotRow copyWith({
+    int? id,
+    int? targetId,
+    DateTime? takenAt,
+    Value<String?> displayName = const Value.absent(),
+    Value<String?> biography = const Value.absent(),
+    Value<String?> externalUrl = const Value.absent(),
+    Value<String?> picFileRef = const Value.absent(),
+    Value<String?> picHash = const Value.absent(),
+    Value<String?> picKey = const Value.absent(),
+  }) => ProfileSnapshotRow(
+    id: id ?? this.id,
+    targetId: targetId ?? this.targetId,
+    takenAt: takenAt ?? this.takenAt,
+    displayName: displayName.present ? displayName.value : this.displayName,
+    biography: biography.present ? biography.value : this.biography,
+    externalUrl: externalUrl.present ? externalUrl.value : this.externalUrl,
+    picFileRef: picFileRef.present ? picFileRef.value : this.picFileRef,
+    picHash: picHash.present ? picHash.value : this.picHash,
+    picKey: picKey.present ? picKey.value : this.picKey,
+  );
+  ProfileSnapshotRow copyWithCompanion(ProfileSnapshotsCompanion data) {
+    return ProfileSnapshotRow(
+      id: data.id.present ? data.id.value : this.id,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      takenAt: data.takenAt.present ? data.takenAt.value : this.takenAt,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      biography: data.biography.present ? data.biography.value : this.biography,
+      externalUrl: data.externalUrl.present
+          ? data.externalUrl.value
+          : this.externalUrl,
+      picFileRef: data.picFileRef.present
+          ? data.picFileRef.value
+          : this.picFileRef,
+      picHash: data.picHash.present ? data.picHash.value : this.picHash,
+      picKey: data.picKey.present ? data.picKey.value : this.picKey,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileSnapshotRow(')
+          ..write('id: $id, ')
+          ..write('targetId: $targetId, ')
+          ..write('takenAt: $takenAt, ')
+          ..write('displayName: $displayName, ')
+          ..write('biography: $biography, ')
+          ..write('externalUrl: $externalUrl, ')
+          ..write('picFileRef: $picFileRef, ')
+          ..write('picHash: $picHash, ')
+          ..write('picKey: $picKey')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    targetId,
+    takenAt,
+    displayName,
+    biography,
+    externalUrl,
+    picFileRef,
+    picHash,
+    picKey,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProfileSnapshotRow &&
+          other.id == this.id &&
+          other.targetId == this.targetId &&
+          other.takenAt == this.takenAt &&
+          other.displayName == this.displayName &&
+          other.biography == this.biography &&
+          other.externalUrl == this.externalUrl &&
+          other.picFileRef == this.picFileRef &&
+          other.picHash == this.picHash &&
+          other.picKey == this.picKey);
+}
+
+class ProfileSnapshotsCompanion extends UpdateCompanion<ProfileSnapshotRow> {
+  final Value<int> id;
+  final Value<int> targetId;
+  final Value<DateTime> takenAt;
+  final Value<String?> displayName;
+  final Value<String?> biography;
+  final Value<String?> externalUrl;
+  final Value<String?> picFileRef;
+  final Value<String?> picHash;
+  final Value<String?> picKey;
+  const ProfileSnapshotsCompanion({
+    this.id = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.takenAt = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.biography = const Value.absent(),
+    this.externalUrl = const Value.absent(),
+    this.picFileRef = const Value.absent(),
+    this.picHash = const Value.absent(),
+    this.picKey = const Value.absent(),
+  });
+  ProfileSnapshotsCompanion.insert({
+    this.id = const Value.absent(),
+    required int targetId,
+    required DateTime takenAt,
+    this.displayName = const Value.absent(),
+    this.biography = const Value.absent(),
+    this.externalUrl = const Value.absent(),
+    this.picFileRef = const Value.absent(),
+    this.picHash = const Value.absent(),
+    this.picKey = const Value.absent(),
+  }) : targetId = Value(targetId),
+       takenAt = Value(takenAt);
+  static Insertable<ProfileSnapshotRow> custom({
+    Expression<int>? id,
+    Expression<int>? targetId,
+    Expression<int>? takenAt,
+    Expression<String>? displayName,
+    Expression<String>? biography,
+    Expression<String>? externalUrl,
+    Expression<String>? picFileRef,
+    Expression<String>? picHash,
+    Expression<String>? picKey,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (targetId != null) 'target_id': targetId,
+      if (takenAt != null) 'taken_at': takenAt,
+      if (displayName != null) 'display_name': displayName,
+      if (biography != null) 'biography': biography,
+      if (externalUrl != null) 'external_url': externalUrl,
+      if (picFileRef != null) 'pic_file_ref': picFileRef,
+      if (picHash != null) 'pic_hash': picHash,
+      if (picKey != null) 'pic_key': picKey,
+    });
+  }
+
+  ProfileSnapshotsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? targetId,
+    Value<DateTime>? takenAt,
+    Value<String?>? displayName,
+    Value<String?>? biography,
+    Value<String?>? externalUrl,
+    Value<String?>? picFileRef,
+    Value<String?>? picHash,
+    Value<String?>? picKey,
+  }) {
+    return ProfileSnapshotsCompanion(
+      id: id ?? this.id,
+      targetId: targetId ?? this.targetId,
+      takenAt: takenAt ?? this.takenAt,
+      displayName: displayName ?? this.displayName,
+      biography: biography ?? this.biography,
+      externalUrl: externalUrl ?? this.externalUrl,
+      picFileRef: picFileRef ?? this.picFileRef,
+      picHash: picHash ?? this.picHash,
+      picKey: picKey ?? this.picKey,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<int>(targetId.value);
+    }
+    if (takenAt.present) {
+      map['taken_at'] = Variable<int>(
+        $ProfileSnapshotsTable.$convertertakenAt.toSql(takenAt.value),
+      );
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (biography.present) {
+      map['biography'] = Variable<String>(biography.value);
+    }
+    if (externalUrl.present) {
+      map['external_url'] = Variable<String>(externalUrl.value);
+    }
+    if (picFileRef.present) {
+      map['pic_file_ref'] = Variable<String>(picFileRef.value);
+    }
+    if (picHash.present) {
+      map['pic_hash'] = Variable<String>(picHash.value);
+    }
+    if (picKey.present) {
+      map['pic_key'] = Variable<String>(picKey.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileSnapshotsCompanion(')
+          ..write('id: $id, ')
+          ..write('targetId: $targetId, ')
+          ..write('takenAt: $takenAt, ')
+          ..write('displayName: $displayName, ')
+          ..write('biography: $biography, ')
+          ..write('externalUrl: $externalUrl, ')
+          ..write('picFileRef: $picFileRef, ')
+          ..write('picHash: $picHash, ')
+          ..write('picKey: $picKey')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProfileChecksTable extends ProfileChecks
+    with TableInfo<$ProfileChecksTable, ProfileCheckRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProfileChecksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<int> targetId = GeneratedColumn<int>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES target (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> nextDueAt =
+      GeneratedColumn<int>(
+        'next_due_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($ProfileChecksTable.$converternextDueAt);
+  @override
+  List<GeneratedColumn> get $columns => [targetId, nextDueAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'profile_check';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProfileCheckRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {targetId};
+  @override
+  ProfileCheckRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProfileCheckRow(
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_id'],
+      )!,
+      nextDueAt: $ProfileChecksTable.$converternextDueAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}next_due_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $ProfileChecksTable createAlias(String alias) {
+    return $ProfileChecksTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converternextDueAt =
+      const EpochMsConverter();
+}
+
+class ProfileCheckRow extends DataClass implements Insertable<ProfileCheckRow> {
+  final int targetId;
+  final DateTime nextDueAt;
+  const ProfileCheckRow({required this.targetId, required this.nextDueAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['target_id'] = Variable<int>(targetId);
+    {
+      map['next_due_at'] = Variable<int>(
+        $ProfileChecksTable.$converternextDueAt.toSql(nextDueAt),
+      );
+    }
+    return map;
+  }
+
+  ProfileChecksCompanion toCompanion(bool nullToAbsent) {
+    return ProfileChecksCompanion(
+      targetId: Value(targetId),
+      nextDueAt: Value(nextDueAt),
+    );
+  }
+
+  factory ProfileCheckRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProfileCheckRow(
+      targetId: serializer.fromJson<int>(json['targetId']),
+      nextDueAt: serializer.fromJson<DateTime>(json['nextDueAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'targetId': serializer.toJson<int>(targetId),
+      'nextDueAt': serializer.toJson<DateTime>(nextDueAt),
+    };
+  }
+
+  ProfileCheckRow copyWith({int? targetId, DateTime? nextDueAt}) =>
+      ProfileCheckRow(
+        targetId: targetId ?? this.targetId,
+        nextDueAt: nextDueAt ?? this.nextDueAt,
+      );
+  ProfileCheckRow copyWithCompanion(ProfileChecksCompanion data) {
+    return ProfileCheckRow(
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      nextDueAt: data.nextDueAt.present ? data.nextDueAt.value : this.nextDueAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileCheckRow(')
+          ..write('targetId: $targetId, ')
+          ..write('nextDueAt: $nextDueAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(targetId, nextDueAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProfileCheckRow &&
+          other.targetId == this.targetId &&
+          other.nextDueAt == this.nextDueAt);
+}
+
+class ProfileChecksCompanion extends UpdateCompanion<ProfileCheckRow> {
+  final Value<int> targetId;
+  final Value<DateTime> nextDueAt;
+  const ProfileChecksCompanion({
+    this.targetId = const Value.absent(),
+    this.nextDueAt = const Value.absent(),
+  });
+  ProfileChecksCompanion.insert({
+    this.targetId = const Value.absent(),
+    required DateTime nextDueAt,
+  }) : nextDueAt = Value(nextDueAt);
+  static Insertable<ProfileCheckRow> custom({
+    Expression<int>? targetId,
+    Expression<int>? nextDueAt,
+  }) {
+    return RawValuesInsertable({
+      if (targetId != null) 'target_id': targetId,
+      if (nextDueAt != null) 'next_due_at': nextDueAt,
+    });
+  }
+
+  ProfileChecksCompanion copyWith({
+    Value<int>? targetId,
+    Value<DateTime>? nextDueAt,
+  }) {
+    return ProfileChecksCompanion(
+      targetId: targetId ?? this.targetId,
+      nextDueAt: nextDueAt ?? this.nextDueAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (targetId.present) {
+      map['target_id'] = Variable<int>(targetId.value);
+    }
+    if (nextDueAt.present) {
+      map['next_due_at'] = Variable<int>(
+        $ProfileChecksTable.$converternextDueAt.toSql(nextDueAt.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfileChecksCompanion(')
+          ..write('targetId: $targetId, ')
+          ..write('nextDueAt: $nextDueAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$StorizeDatabase extends GeneratedDatabase {
   _$StorizeDatabase(QueryExecutor e) : super(e);
   $StorizeDatabaseManager get managers => $StorizeDatabaseManager(this);
@@ -5932,6 +6714,10 @@ abstract class _$StorizeDatabase extends GeneratedDatabase {
   late final $CheckRunsTable checkRuns = $CheckRunsTable(this);
   late final $ActivityEventsTable activityEvents = $ActivityEventsTable(this);
   late final $GovernorLeasesTable governorLeases = $GovernorLeasesTable(this);
+  late final $ProfileSnapshotsTable profileSnapshots = $ProfileSnapshotsTable(
+    this,
+  );
+  late final $ProfileChecksTable profileChecks = $ProfileChecksTable(this);
   late final Index idxTargetStatus = Index(
     'idx_target_status',
     'CREATE INDEX idx_target_status ON target (status)',
@@ -5956,6 +6742,10 @@ abstract class _$StorizeDatabase extends GeneratedDatabase {
     'idx_activity_event_at',
     'CREATE INDEX idx_activity_event_at ON activity_event (at DESC)',
   );
+  late final Index idxProfileSnapshotTargetTakenAt = Index(
+    'idx_profile_snapshot_target_taken_at',
+    'CREATE INDEX idx_profile_snapshot_target_taken_at ON profile_snapshot (target_id, taken_at DESC)',
+  );
   late final AccountDao accountDao = AccountDao(this as StorizeDatabase);
   late final TargetsDao targetsDao = TargetsDao(this as StorizeDatabase);
   late final ContentDao contentDao = ContentDao(this as StorizeDatabase);
@@ -5976,12 +6766,15 @@ abstract class _$StorizeDatabase extends GeneratedDatabase {
     checkRuns,
     activityEvents,
     governorLeases,
+    profileSnapshots,
+    profileChecks,
     idxTargetStatus,
     idxContentKindPostedAt,
     idxContentTargetKindPostedAt,
     idxMediaFileStatus,
     idxCheckRunScopeStartedAt,
     idxActivityEventAt,
+    idxProfileSnapshotTargetTakenAt,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6019,6 +6812,20 @@ abstract class _$StorizeDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('activity_event', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'target',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('profile_snapshot', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'target',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('profile_check', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6550,6 +7357,46 @@ final class $$TargetsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ProfileSnapshotsTable, List<ProfileSnapshotRow>>
+  _profileSnapshotsRefsTable(_$StorizeDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.profileSnapshots,
+        aliasName: 'target__id__profile_snapshot__target_id',
+      );
+
+  $$ProfileSnapshotsTableProcessedTableManager get profileSnapshotsRefs {
+    final manager = $$ProfileSnapshotsTableTableManager(
+      $_db,
+      $_db.profileSnapshots,
+    ).filter((f) => f.targetId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _profileSnapshotsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ProfileChecksTable, List<ProfileCheckRow>>
+  _profileChecksRefsTable(_$StorizeDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.profileChecks,
+        aliasName: 'target__id__profile_check__target_id',
+      );
+
+  $$ProfileChecksTableProcessedTableManager get profileChecksRefs {
+    final manager = $$ProfileChecksTableTableManager(
+      $_db,
+      $_db.profileChecks,
+    ).filter((f) => f.targetId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_profileChecksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$TargetsTableFilterComposer
@@ -6806,6 +7653,56 @@ class $$TargetsTableFilterComposer
           }) => $$ActivityEventsTableFilterComposer(
             $db: $db,
             $table: $db.activityEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> profileSnapshotsRefs(
+    Expression<bool> Function($$ProfileSnapshotsTableFilterComposer f) f,
+  ) {
+    final $$ProfileSnapshotsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profileSnapshots,
+      getReferencedColumn: (t) => t.targetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfileSnapshotsTableFilterComposer(
+            $db: $db,
+            $table: $db.profileSnapshots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> profileChecksRefs(
+    Expression<bool> Function($$ProfileChecksTableFilterComposer f) f,
+  ) {
+    final $$ProfileChecksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profileChecks,
+      getReferencedColumn: (t) => t.targetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfileChecksTableFilterComposer(
+            $db: $db,
+            $table: $db.profileChecks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7247,6 +8144,56 @@ class $$TargetsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> profileSnapshotsRefs<T extends Object>(
+    Expression<T> Function($$ProfileSnapshotsTableAnnotationComposer a) f,
+  ) {
+    final $$ProfileSnapshotsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profileSnapshots,
+      getReferencedColumn: (t) => t.targetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfileSnapshotsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profileSnapshots,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> profileChecksRefs<T extends Object>(
+    Expression<T> Function($$ProfileChecksTableAnnotationComposer a) f,
+  ) {
+    final $$ProfileChecksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profileChecks,
+      getReferencedColumn: (t) => t.targetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfileChecksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profileChecks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$TargetsTableTableManager
@@ -7266,6 +8213,8 @@ class $$TargetsTableTableManager
             bool loginAccountId,
             bool contentsRefs,
             bool activityEventsRefs,
+            bool profileSnapshotsRefs,
+            bool profileChecksRefs,
           })
         > {
   $$TargetsTableTableManager(_$StorizeDatabase db, $TargetsTable table)
@@ -7434,12 +8383,16 @@ class $$TargetsTableTableManager
                 loginAccountId = false,
                 contentsRefs = false,
                 activityEventsRefs = false,
+                profileSnapshotsRefs = false,
+                profileChecksRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (contentsRefs) db.contents,
                     if (activityEventsRefs) db.activityEvents,
+                    if (profileSnapshotsRefs) db.profileSnapshots,
+                    if (profileChecksRefs) db.profileChecks,
                   ],
                   addJoins:
                       <
@@ -7513,6 +8466,46 @@ class $$TargetsTableTableManager
                           referencedColumn: 'target_id',
                           typedResults: items,
                         ),
+                      if (profileSnapshotsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TargetRow,
+                          $TargetsTable,
+                          ProfileSnapshotRow,
+                          $ProfileSnapshotsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TargetsTableReferences
+                              ._profileSnapshotsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TargetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).profileSnapshotsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'target_id',
+                          typedResults: items,
+                        ),
+                      if (profileChecksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TargetRow,
+                          $TargetsTable,
+                          ProfileCheckRow,
+                          $ProfileChecksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TargetsTableReferences
+                              ._profileChecksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TargetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).profileChecksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'target_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7537,6 +8530,8 @@ typedef $$TargetsTableProcessedTableManager =
         bool loginAccountId,
         bool contentsRefs,
         bool activityEventsRefs,
+        bool profileSnapshotsRefs,
+        bool profileChecksRefs,
       })
     >;
 typedef $$ContentsTableCreateCompanionBuilder = ContentsCompanion Function({
@@ -9846,6 +10841,675 @@ typedef $$GovernorLeasesTableProcessedTableManager =
       GovernorLeaseRow,
       PrefetchHooks Function()
     >;
+typedef $$ProfileSnapshotsTableCreateCompanionBuilder =
+    ProfileSnapshotsCompanion Function({
+      Value<int> id,
+      required int targetId,
+      required DateTime takenAt,
+      Value<String?> displayName,
+      Value<String?> biography,
+      Value<String?> externalUrl,
+      Value<String?> picFileRef,
+      Value<String?> picHash,
+      Value<String?> picKey,
+    });
+typedef $$ProfileSnapshotsTableUpdateCompanionBuilder =
+    ProfileSnapshotsCompanion Function({
+      Value<int> id,
+      Value<int> targetId,
+      Value<DateTime> takenAt,
+      Value<String?> displayName,
+      Value<String?> biography,
+      Value<String?> externalUrl,
+      Value<String?> picFileRef,
+      Value<String?> picHash,
+      Value<String?> picKey,
+    });
+
+final class $$ProfileSnapshotsTableReferences
+    extends
+        BaseReferences<
+          _$StorizeDatabase,
+          $ProfileSnapshotsTable,
+          ProfileSnapshotRow
+        > {
+  $$ProfileSnapshotsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TargetsTable _targetIdTable(_$StorizeDatabase db) =>
+      db.targets.createAlias('profile_snapshot__target_id__target__id');
+
+  $$TargetsTableProcessedTableManager get targetId {
+    final $_column = $_itemColumn<int>('target_id')!;
+
+    final manager = $$TargetsTableTableManager(
+      $_db,
+      $_db.targets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_targetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProfileSnapshotsTableFilterComposer
+    extends Composer<_$StorizeDatabase, $ProfileSnapshotsTable> {
+  $$ProfileSnapshotsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get takenAt =>
+      $composableBuilder(
+        column: $table.takenAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get biography => $composableBuilder(
+    column: $table.biography,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get externalUrl => $composableBuilder(
+    column: $table.externalUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get picFileRef => $composableBuilder(
+    column: $table.picFileRef,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get picHash => $composableBuilder(
+    column: $table.picHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get picKey => $composableBuilder(
+    column: $table.picKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TargetsTableFilterComposer get targetId {
+    final $$TargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetId,
+      referencedTable: $db.targets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.targets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfileSnapshotsTableOrderingComposer
+    extends Composer<_$StorizeDatabase, $ProfileSnapshotsTable> {
+  $$ProfileSnapshotsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get takenAt => $composableBuilder(
+    column: $table.takenAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get biography => $composableBuilder(
+    column: $table.biography,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get externalUrl => $composableBuilder(
+    column: $table.externalUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get picFileRef => $composableBuilder(
+    column: $table.picFileRef,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get picHash => $composableBuilder(
+    column: $table.picHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get picKey => $composableBuilder(
+    column: $table.picKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TargetsTableOrderingComposer get targetId {
+    final $$TargetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetId,
+      referencedTable: $db.targets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.targets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfileSnapshotsTableAnnotationComposer
+    extends Composer<_$StorizeDatabase, $ProfileSnapshotsTable> {
+  $$ProfileSnapshotsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get takenAt =>
+      $composableBuilder(column: $table.takenAt, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get biography =>
+      $composableBuilder(column: $table.biography, builder: (column) => column);
+
+  GeneratedColumn<String> get externalUrl => $composableBuilder(
+    column: $table.externalUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get picFileRef => $composableBuilder(
+    column: $table.picFileRef,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get picHash =>
+      $composableBuilder(column: $table.picHash, builder: (column) => column);
+
+  GeneratedColumn<String> get picKey =>
+      $composableBuilder(column: $table.picKey, builder: (column) => column);
+
+  $$TargetsTableAnnotationComposer get targetId {
+    final $$TargetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetId,
+      referencedTable: $db.targets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.targets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfileSnapshotsTableTableManager
+    extends
+        RootTableManager<
+          _$StorizeDatabase,
+          $ProfileSnapshotsTable,
+          ProfileSnapshotRow,
+          $$ProfileSnapshotsTableFilterComposer,
+          $$ProfileSnapshotsTableOrderingComposer,
+          $$ProfileSnapshotsTableAnnotationComposer,
+          $$ProfileSnapshotsTableCreateCompanionBuilder,
+          $$ProfileSnapshotsTableUpdateCompanionBuilder,
+          (ProfileSnapshotRow, $$ProfileSnapshotsTableReferences),
+          ProfileSnapshotRow,
+          PrefetchHooks Function({bool targetId})
+        > {
+  $$ProfileSnapshotsTableTableManager(
+    _$StorizeDatabase db,
+    $ProfileSnapshotsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProfileSnapshotsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProfileSnapshotsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProfileSnapshotsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> targetId = const Value.absent(),
+                Value<DateTime> takenAt = const Value.absent(),
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> biography = const Value.absent(),
+                Value<String?> externalUrl = const Value.absent(),
+                Value<String?> picFileRef = const Value.absent(),
+                Value<String?> picHash = const Value.absent(),
+                Value<String?> picKey = const Value.absent(),
+              }) => ProfileSnapshotsCompanion(
+                id: id,
+                targetId: targetId,
+                takenAt: takenAt,
+                displayName: displayName,
+                biography: biography,
+                externalUrl: externalUrl,
+                picFileRef: picFileRef,
+                picHash: picHash,
+                picKey: picKey,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int targetId,
+                required DateTime takenAt,
+                Value<String?> displayName = const Value.absent(),
+                Value<String?> biography = const Value.absent(),
+                Value<String?> externalUrl = const Value.absent(),
+                Value<String?> picFileRef = const Value.absent(),
+                Value<String?> picHash = const Value.absent(),
+                Value<String?> picKey = const Value.absent(),
+              }) => ProfileSnapshotsCompanion.insert(
+                id: id,
+                targetId: targetId,
+                takenAt: takenAt,
+                displayName: displayName,
+                biography: biography,
+                externalUrl: externalUrl,
+                picFileRef: picFileRef,
+                picHash: picHash,
+                picKey: picKey,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProfileSnapshotsTable, ProfileSnapshotRow>(
+                    table,
+                  ),
+                  $$ProfileSnapshotsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({targetId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (targetId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.targetId,
+                        referencedTable: $$ProfileSnapshotsTableReferences
+                            ._targetIdTable(db),
+                        referencedColumn: $$ProfileSnapshotsTableReferences
+                            ._targetIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProfileSnapshotsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$StorizeDatabase,
+      $ProfileSnapshotsTable,
+      ProfileSnapshotRow,
+      $$ProfileSnapshotsTableFilterComposer,
+      $$ProfileSnapshotsTableOrderingComposer,
+      $$ProfileSnapshotsTableAnnotationComposer,
+      $$ProfileSnapshotsTableCreateCompanionBuilder,
+      $$ProfileSnapshotsTableUpdateCompanionBuilder,
+      (ProfileSnapshotRow, $$ProfileSnapshotsTableReferences),
+      ProfileSnapshotRow,
+      PrefetchHooks Function({bool targetId})
+    >;
+typedef $$ProfileChecksTableCreateCompanionBuilder =
+    ProfileChecksCompanion Function({
+      Value<int> targetId,
+      required DateTime nextDueAt,
+    });
+typedef $$ProfileChecksTableUpdateCompanionBuilder =
+    ProfileChecksCompanion Function({
+      Value<int> targetId,
+      Value<DateTime> nextDueAt,
+    });
+
+final class $$ProfileChecksTableReferences
+    extends
+        BaseReferences<
+          _$StorizeDatabase,
+          $ProfileChecksTable,
+          ProfileCheckRow
+        > {
+  $$ProfileChecksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TargetsTable _targetIdTable(_$StorizeDatabase db) =>
+      db.targets.createAlias('profile_check__target_id__target__id');
+
+  $$TargetsTableProcessedTableManager get targetId {
+    final $_column = $_itemColumn<int>('target_id')!;
+
+    final manager = $$TargetsTableTableManager(
+      $_db,
+      $_db.targets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_targetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProfileChecksTableFilterComposer
+    extends Composer<_$StorizeDatabase, $ProfileChecksTable> {
+  $$ProfileChecksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get nextDueAt =>
+      $composableBuilder(
+        column: $table.nextDueAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$TargetsTableFilterComposer get targetId {
+    final $$TargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetId,
+      referencedTable: $db.targets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.targets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfileChecksTableOrderingComposer
+    extends Composer<_$StorizeDatabase, $ProfileChecksTable> {
+  $$ProfileChecksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get nextDueAt => $composableBuilder(
+    column: $table.nextDueAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TargetsTableOrderingComposer get targetId {
+    final $$TargetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetId,
+      referencedTable: $db.targets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.targets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfileChecksTableAnnotationComposer
+    extends Composer<_$StorizeDatabase, $ProfileChecksTable> {
+  $$ProfileChecksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<DateTime, int> get nextDueAt =>
+      $composableBuilder(column: $table.nextDueAt, builder: (column) => column);
+
+  $$TargetsTableAnnotationComposer get targetId {
+    final $$TargetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetId,
+      referencedTable: $db.targets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TargetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.targets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProfileChecksTableTableManager
+    extends
+        RootTableManager<
+          _$StorizeDatabase,
+          $ProfileChecksTable,
+          ProfileCheckRow,
+          $$ProfileChecksTableFilterComposer,
+          $$ProfileChecksTableOrderingComposer,
+          $$ProfileChecksTableAnnotationComposer,
+          $$ProfileChecksTableCreateCompanionBuilder,
+          $$ProfileChecksTableUpdateCompanionBuilder,
+          (ProfileCheckRow, $$ProfileChecksTableReferences),
+          ProfileCheckRow,
+          PrefetchHooks Function({bool targetId})
+        > {
+  $$ProfileChecksTableTableManager(
+    _$StorizeDatabase db,
+    $ProfileChecksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProfileChecksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProfileChecksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProfileChecksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> targetId = const Value.absent(),
+                Value<DateTime> nextDueAt = const Value.absent(),
+              }) => ProfileChecksCompanion(
+                targetId: targetId,
+                nextDueAt: nextDueAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> targetId = const Value.absent(),
+                required DateTime nextDueAt,
+              }) => ProfileChecksCompanion.insert(
+                targetId: targetId,
+                nextDueAt: nextDueAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProfileChecksTable, ProfileCheckRow>(table),
+                  $$ProfileChecksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({targetId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (targetId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.targetId,
+                        referencedTable: $$ProfileChecksTableReferences
+                            ._targetIdTable(db),
+                        referencedColumn: $$ProfileChecksTableReferences
+                            ._targetIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProfileChecksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$StorizeDatabase,
+      $ProfileChecksTable,
+      ProfileCheckRow,
+      $$ProfileChecksTableFilterComposer,
+      $$ProfileChecksTableOrderingComposer,
+      $$ProfileChecksTableAnnotationComposer,
+      $$ProfileChecksTableCreateCompanionBuilder,
+      $$ProfileChecksTableUpdateCompanionBuilder,
+      (ProfileCheckRow, $$ProfileChecksTableReferences),
+      ProfileCheckRow,
+      PrefetchHooks Function({bool targetId})
+    >;
 
 class $StorizeDatabaseManager {
   final _$StorizeDatabase _db;
@@ -9864,4 +11528,8 @@ class $StorizeDatabaseManager {
       $$ActivityEventsTableTableManager(_db, _db.activityEvents);
   $$GovernorLeasesTableTableManager get governorLeases =>
       $$GovernorLeasesTableTableManager(_db, _db.governorLeases);
+  $$ProfileSnapshotsTableTableManager get profileSnapshots =>
+      $$ProfileSnapshotsTableTableManager(_db, _db.profileSnapshots);
+  $$ProfileChecksTableTableManager get profileChecks =>
+      $$ProfileChecksTableTableManager(_db, _db.profileChecks);
 }
