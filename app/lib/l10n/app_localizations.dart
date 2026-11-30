@@ -4313,6 +4313,114 @@ abstract class AppLocalizations {
   /// **'{last} · {every}'**
   String hltLastSuccessEvery(String last, String every);
 
+  /// Tooltip of the button that plays one account's saved stories like a slideshow (FR-87).
+  ///
+  /// In en, this message translates to:
+  /// **'Play stories'**
+  String get playStoriesTooltip;
+
+  /// Library app bar: plays the saved stories of all accounts in order (FR-87).
+  ///
+  /// In en, this message translates to:
+  /// **'Play all stories'**
+  String get playAllStoriesTooltip;
+
+  /// Library app bar, while one day is filtered: plays that day's saved stories (FR-87).
+  ///
+  /// In en, this message translates to:
+  /// **'Play that day\'s stories'**
+  String get playDayStoriesTooltip;
+
+  /// Story player: nothing to play for the chosen account or day (FR-87).
+  ///
+  /// In en, this message translates to:
+  /// **'No saved stories to play'**
+  String get playEmptyTitle;
+
+  /// Story player empty state, second line.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories you save will show up here.'**
+  String get playEmptyBody;
+
+  /// Story player: label of the pause symbol shown while the story is held or paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get playPaused;
+
+  /// Story player: accessibility action for the right-hand tap zone.
+  ///
+  /// In en, this message translates to:
+  /// **'Next story'**
+  String get playNext;
+
+  /// Story player: accessibility action for the left-hand tap zone.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous story'**
+  String get playPrevious;
+
+  /// Story player: accessibility label of the progress bars at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Story {current} of {total}'**
+  String playSegments(int current, int total);
+
+  /// Library app bar: switches from the grid to the calendar (FR-87).
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar view'**
+  String get libViewCalendarTooltip;
+
+  /// Library app bar: switches from the calendar back to the grid (FR-87).
+  ///
+  /// In en, this message translates to:
+  /// **'Grid view'**
+  String get libViewGridTooltip;
+
+  /// Library calendar: button that shows the month before.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get calPreviousMonth;
+
+  /// Library calendar: button that shows the month after.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get calNextMonth;
+
+  /// Library calendar: shown under a month with no saved items.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved this month'**
+  String get calEmptyMonth;
+
+  /// Library calendar legend: filled dot is a day with saved stories.
+  ///
+  /// In en, this message translates to:
+  /// **'Stories'**
+  String get calLegendStories;
+
+  /// Library calendar legend: ring is a day with saved posts.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get calLegendPosts;
+
+  /// Library calendar: accessibility label of a day that has saved items, such as 'Friday, November 20: 2 stories, no posts'. Opens that day.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: {stories, plural, =0{no stories} =1{1 story} other{{stories} stories}}, {posts, plural, =0{no posts} =1{1 post} other{{posts} posts}}'**
+  String calDayLabel(String date, int stories, int posts);
+
+  /// Library calendar: accessibility label of a day without saved items.
+  ///
+  /// In en, this message translates to:
+  /// **'{date}: nothing saved'**
+  String calDayNothing(String date);
+
   /// S-09 row label and title of the Profile history page (FR-84).
   ///
   /// In en, this message translates to:

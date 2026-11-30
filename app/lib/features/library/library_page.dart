@@ -10,7 +10,9 @@ import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
 import 'package:storize_app/features/library/library_active_filters.dart';
+import 'package:storize_app/features/library/library_calendar.dart';
 import 'package:storize_app/features/library/library_filter_sheet.dart';
+import 'package:storize_app/features/library/library_filters.dart';
 import 'package:storize_app/features/library/library_providers.dart';
 import 'package:storize_app/features/library/library_search_field.dart';
 import 'package:storize_app/features/library/library_services.dart';
@@ -50,6 +52,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   /// The search field is open in the app bar (S-04).
   bool _searchOpen = false;
+
+  /// The calendar is shown instead of the grid (FR-87).
+  bool _calendar = false;
 
   _RowLayout? _layout;
   Widget? _sliver;
@@ -98,6 +103,39 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             .replace(f.copyWith(targetIds: {target}));
       }
     });
+  }
+
+  /// Plays the stories in the current account and date filters.
+  void _play() {
+    final f = ref
+        .read(libraryFiltersProvider)
+        .toContentFilter(LibraryKind.stories, ref.read(clockProvider).now());
+    unawaited(
+      context.push(
+        Routes.storyPlayLocation(
+          targetIds: f.targetIds,
+          from: f.from,
+          to: f.to,
+        ),
+      ),
+    );
+  }
+
+  /// A calendar day was tapped: open the grid filtered to that day.
+  void _openDay(DateTime day, DayCounts counts) {
+    ref
+        .read(libraryKindProvider.notifier)
+        .select(counts.stories > 0 ? LibraryKind.stories : LibraryKind.posts);
+    ref
+        .read(libraryFiltersProvider.notifier)
+        .replace(
+          LibraryFilters(
+            date: DatePreset.custom,
+            customFrom: day,
+            customTo: day,
+          ),
+        );
+    setState(() => _calendar = false);
   }
 
   void _openSearch() => setState(() => _searchOpen = true);
@@ -365,6 +403,32 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       minWidth: StorizeSpacing.minTouchTarget,
                       minHeight: StorizeSpacing.minTouchTarget,
                     ),
+                    tooltip: _singleDay(filters)
+                        ? l10n.playDayStoriesTooltip
+                        : l10n.playAllStoriesTooltip,
+                    icon: const Icon(Icons.play_circle_outline_rounded),
+                    onPressed: _play,
+                  ),
+                  IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: StorizeSpacing.minTouchTarget,
+                      minHeight: StorizeSpacing.minTouchTarget,
+                    ),
+                    tooltip: _calendar
+                        ? l10n.libViewGridTooltip
+                        : l10n.libViewCalendarTooltip,
+                    icon: Icon(
+                      _calendar
+                          ? Icons.grid_view_rounded
+                          : Icons.calendar_month_rounded,
+                    ),
+                    onPressed: () => setState(() => _calendar = !_calendar),
+                  ),
+                  IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: StorizeSpacing.minTouchTarget,
+                      minHeight: StorizeSpacing.minTouchTarget,
+                    ),
                     tooltip: l10n.libSearchTooltip,
                     icon: const Icon(Icons.search_rounded),
                     onPressed: _openSearch,
@@ -392,142 +456,145 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               ),
         body: Stack(
           children: [
-            Positioned.fill(
-              child: RefreshIndicator(
-                semanticsLabel: l10n.libCheckRunning,
-                onRefresh: ref.read(checkNowControllerProvider.notifier).run,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    // Everything scrolls together, so the page survives large
-                    // text and short screens (empty and error states fill the
-                    // rest).
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.symmetric(
-                          horizontal: StorizeSpacing.s16,
+            if (_calendar)
+              Positioned.fill(child: _calendarPane())
+            else
+              Positioned.fill(
+                child: RefreshIndicator(
+                  semanticsLabel: l10n.libCheckRunning,
+                  onRefresh: ref.read(checkNowControllerProvider.notifier).run,
+                  child: CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      // Everything scrolls together, so the page survives large
+                      // text and short screens (empty and error states fill the
+                      // rest).
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.symmetric(
+                            horizontal: StorizeSpacing.s16,
+                          ),
+                          child: SessionBannerSlot(),
                         ),
-                        child: SessionBannerSlot(),
                       ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: StorizeSpacing.s16,
-                          vertical: StorizeSpacing.s8,
-                        ),
-                        child: KindSwitch(
-                          selected: kind,
-                          onChanged: (k) {
-                            ref.read(libraryKindProvider.notifier).select(k);
-                            if (filters.highlightsOnly || filters.reelsOnly) {
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: StorizeSpacing.s16,
+                            vertical: StorizeSpacing.s8,
+                          ),
+                          child: KindSwitch(
+                            selected: kind,
+                            onChanged: (k) {
+                              ref.read(libraryKindProvider.notifier).select(k);
+                              if (filters.highlightsOnly || filters.reelsOnly) {
+                                ref
+                                    .read(libraryFiltersProvider.notifier)
+                                    .replace(
+                                      filters.copyWith(
+                                        highlightsOnly: false,
+                                        reelsOnly: false,
+                                      ),
+                                    );
+                              }
+                            },
+                            highlightsLabel: l10n.libHighlightsTab,
+                            highlightsSelected: filters.highlightsOnly,
+                            onHighlights: () {
+                              ref
+                                  .read(libraryKindProvider.notifier)
+                                  .select(LibraryKind.stories);
                               ref
                                   .read(libraryFiltersProvider.notifier)
                                   .replace(
                                     filters.copyWith(
-                                      highlightsOnly: false,
+                                      highlightsOnly: true,
                                       reelsOnly: false,
                                     ),
                                   );
-                            }
-                          },
-                          highlightsLabel: l10n.libHighlightsTab,
-                          highlightsSelected: filters.highlightsOnly,
-                          onHighlights: () {
-                            ref
-                                .read(libraryKindProvider.notifier)
-                                .select(LibraryKind.stories);
-                            ref
+                            },
+                            storiesLabel: l10n.libStoriesTab,
+                            postsLabel: l10n.libPostsTab,
+                            storiesCount: _countOrNull(view?.unviewedStories),
+                            postsCount: _countOrNull(view?.unviewedPosts),
+                          ),
+                        ),
+                      ),
+                      if (view != null && view.targets.isNotEmpty) ...[
+                        SliverToBoxAdapter(
+                          child: AccountChipRow(
+                            items: [
+                              for (final t in view.targets)
+                                AccountChipItem(
+                                  id: '${t.id}',
+                                  label: '@${t.username}',
+                                ),
+                            ],
+                            selectedIds: {
+                              for (final id in filters.targetIds) '$id',
+                            },
+                            maxVisible: 4,
+                            onOverflowTap: () => unawaited(_openFilters(view)),
+                            onChanged: (ids) => ref
                                 .read(libraryFiltersProvider.notifier)
                                 .replace(
                                   filters.copyWith(
-                                    highlightsOnly: true,
-                                    reelsOnly: false,
+                                    targetIds: {
+                                      for (final id in ids) int.parse(id),
+                                    },
                                   ),
-                                );
-                          },
-                          storiesLabel: l10n.libStoriesTab,
-                          postsLabel: l10n.libPostsTab,
-                          storiesCount: _countOrNull(view?.unviewedStories),
-                          postsCount: _countOrNull(view?.unviewedPosts),
-                        ),
-                      ),
-                    ),
-                    if (view != null && view.targets.isNotEmpty) ...[
-                      SliverToBoxAdapter(
-                        child: AccountChipRow(
-                          items: [
-                            for (final t in view.targets)
-                              AccountChipItem(
-                                id: '${t.id}',
-                                label: '@${t.username}',
-                              ),
-                          ],
-                          selectedIds: {
-                            for (final id in filters.targetIds) '$id',
-                          },
-                          maxVisible: 4,
-                          onOverflowTap: () => unawaited(_openFilters(view)),
-                          onChanged: (ids) => ref
-                              .read(libraryFiltersProvider.notifier)
-                              .replace(
-                                filters.copyWith(
-                                  targetIds: {
-                                    for (final id in ids) int.parse(id),
-                                  },
                                 ),
-                              ),
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: ActiveFilterChips(
-                          filters: filters,
-                          kind: kind,
-                          query: query,
-                          targets: view.targets,
-                          count: view.itemCount,
-                          onFiltersChanged: ref
-                              .read(libraryFiltersProvider.notifier)
-                              .replace,
-                          onClearQuery: () => ref
-                              .read(librarySearchQueryProvider.notifier)
-                              .set(''),
-                          onClearAll: _clearAll,
-                        ),
-                      ),
-                    ],
-                    if (ui is UiContent<LibraryView>)
-                      _rowsSliver(ui.value, kind, selection)
-                    else if (ui is UiLoading<LibraryView>)
-                      // The skeleton shrink-wraps its grid; a fill-remaining
-                      // sliver cannot measure.
-                      SliverToBoxAdapter(
-                        child: UiStateView<LibraryView>(
-                          state: ui,
-                          loadingStyle: UiLoadingStyle.grid,
-                          builder: (context, v) => const SizedBox.shrink(),
-                        ),
-                      )
-                    else
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: UiStateView<LibraryView>(
-                          state: ui,
-                          emptyBuilder: (context, reason) => _empty(
-                            context,
-                            view,
-                            kind,
-                            reason,
-                            checking: checkNow.running,
                           ),
-                          builder: (context, v) => const SizedBox.shrink(),
                         ),
-                      ),
-                  ],
+                        SliverToBoxAdapter(
+                          child: ActiveFilterChips(
+                            filters: filters,
+                            kind: kind,
+                            query: query,
+                            targets: view.targets,
+                            count: view.itemCount,
+                            onFiltersChanged: ref
+                                .read(libraryFiltersProvider.notifier)
+                                .replace,
+                            onClearQuery: () => ref
+                                .read(librarySearchQueryProvider.notifier)
+                                .set(''),
+                            onClearAll: _clearAll,
+                          ),
+                        ),
+                      ],
+                      if (ui is UiContent<LibraryView>)
+                        _rowsSliver(ui.value, kind, selection)
+                      else if (ui is UiLoading<LibraryView>)
+                        // The skeleton shrink-wraps its grid; a fill-remaining
+                        // sliver cannot measure.
+                        SliverToBoxAdapter(
+                          child: UiStateView<LibraryView>(
+                            state: ui,
+                            loadingStyle: UiLoadingStyle.grid,
+                            builder: (context, v) => const SizedBox.shrink(),
+                          ),
+                        )
+                      else
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: UiStateView<LibraryView>(
+                            state: ui,
+                            emptyBuilder: (context, reason) => _empty(
+                              context,
+                              view,
+                              kind,
+                              reason,
+                              checking: checkNow.running,
+                            ),
+                            builder: (context, v) => const SizedBox.shrink(),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (view != null)
+            if (view != null && !_calendar)
               PositionedDirectional(
                 top: 0,
                 start: 0,
@@ -537,6 +604,31 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Whether the date filter is exactly one day.
+  bool _singleDay(LibraryFilters f) =>
+      f.date == DatePreset.today ||
+      (f.date == DatePreset.custom &&
+          f.customFrom != null &&
+          f.customTo != null &&
+          DateUtils.isSameDay(f.customFrom, f.customTo));
+
+  Widget _calendarPane() {
+    final all = ref.watch(allContentProvider);
+    final items = all.value;
+    if (items == null) {
+      return Center(
+        child: all.hasError
+            ? Text(AppLocalizations.of(context).errorUnknownTitle)
+            : const CircularProgressIndicator(),
+      );
+    }
+    return LibraryCalendar(
+      counts: countByLocalDay(items),
+      today: ref.watch(clockProvider).now().toLocal(),
+      onDayTap: _openDay,
     );
   }
 

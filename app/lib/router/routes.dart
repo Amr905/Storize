@@ -18,6 +18,7 @@ abstract final class Routes {
   static const String setup = 'setup';
   static const String library = 'library';
   static const String storyViewer = 'story';
+  static const String storyPlayer = 'play';
   static const String postViewer = 'post';
   static const String targets = 'targets';
   static const String addTarget = 'addTarget';
@@ -34,6 +35,7 @@ abstract final class Routes {
   static const String loginPath = '/login';
   static const String setupPath = '/setup';
   static const String libraryPath = '/library';
+  static const String storyPlayerPath = '/play';
   static const String targetsPath = '/targets';
   static const String addTargetPath = '/targets/add';
   static const String activityPath = '/activity';
@@ -50,6 +52,25 @@ abstract final class Routes {
   /// S-06.
   static String storyLocation(int contentId) => StoryLink(contentId).location;
 
+  /// The story player (FR-87): the saved stories of [targetIds] (all accounts
+  /// when empty) posted from [from] (inclusive) to [to] (exclusive), both UTC.
+  static String storyPlayLocation({
+    Set<int> targetIds = const {},
+    DateTime? from,
+    DateTime? to,
+  }) {
+    final query = <String, String>{
+      if (targetIds.isNotEmpty)
+        'targets': (targetIds.toList()..sort()).join(','),
+      if (from != null) 'from': '${from.toUtc().millisecondsSinceEpoch}',
+      if (to != null) 'to': '${to.toUtc().millisecondsSinceEpoch}',
+    };
+    return Uri(
+      path: storyPlayerPath,
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
   /// S-15.
   static String postLocation(int contentId) => PostLink(contentId).location;
 
@@ -61,10 +82,7 @@ abstract final class Routes {
   /// screen looks it up at once.
   static String saveFromLinkLocation({String? text}) => text == null
       ? saveFromLinkPath
-      : Uri(
-          path: saveFromLinkPath,
-          queryParameters: {'text': text},
-        ).toString();
+      : Uri(path: saveFromLinkPath, queryParameters: {'text': text}).toString();
 
   /// S-12, optionally scrolled to [section].
   static String settingsLocation({SettingsSection? section}) =>
