@@ -125,11 +125,15 @@ abstract final class StoryCadence {
   }
 
   /// Whether [target] is due for a story check at [now] with [interval].
-  /// A target never checked is always due.
+  /// A target never checked is always due, and so is one whose last check is
+  /// in the future (clock skew), so it can never be starved (T-066 QA).
   static bool isDue(Target target, DateTime now, Duration interval) {
     final last = target.lastStoriesCheckAt;
     if (last == null) return true;
-    return now.toUtc().difference(last.toUtc()) >= interval - slack;
+    final n = now.toUtc();
+    final l = last.toUtc();
+    if (l.isAfter(n)) return true;
+    return n.difference(l) >= interval - slack;
   }
 
   /// Whether the periodic story task must run every 15 minutes: some target
