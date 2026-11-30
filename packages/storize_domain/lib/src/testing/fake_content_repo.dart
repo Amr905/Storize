@@ -6,11 +6,12 @@ import 'package:storize_domain/src/exceptions.dart';
 import 'package:storize_domain/src/repos/content_repo.dart';
 import 'package:storize_domain/src/testing/change_feed.dart';
 import 'package:storize_domain/src/testing/fake_target_repo.dart';
+import 'package:storize_domain/src/usecases/story_cadence.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// An in-memory [ContentRepo] with the UNIQUE `(targetId, kind, remoteId)`
 /// rule, atomic inserts and cascading deletes.
-final class FakeContentRepo implements ContentRepo {
+final class FakeContentRepo implements ContentRepo, StoryActivityRepo {
   /// Creates the repo. When [targets] is given, deleting a target also deletes
   /// its content and media (the `ON DELETE CASCADE` of the real schema).
   FakeContentRepo({FakeTargetRepo? targets}) {
@@ -22,6 +23,34 @@ final class FakeContentRepo implements ContentRepo {
   final ChangeFeed _feed = ChangeFeed();
   int _nextContentId = 1;
   int _nextMediaId = 1;
+
+  @override
+  Future<Map<int, StoryActivity>> storyActivity(DateTime now) async {
+    final utc = now.toUtc();
+    final from7 = utc.subtract(const Duration(days: 7));
+    final from30 = utc.subtract(const Duration(days: 30));
+    final days = <int, Set<int>>{};
+    final n7 = <int, int>{};
+    final n30 = <int, int>{};
+    for (final c in _contents.values) {
+      if (c.kind != ContentKind.story || c.postedAt.isBefore(from30)) continue;
+      n30[c.targetId] = (n30[c.targetId] ?? 0) + 1;
+      if (c.postedAt.isBefore(from7)) continue;
+      n7[c.targetId] = (n7[c.targetId] ?? 0) + 1;
+      (days[c.targetId] ??= {}).add(
+        c.postedAt.toUtc().millisecondsSinceEpoch ~/
+            Duration.millisecondsPerDay,
+      );
+    }
+    return {
+      for (final id in n30.keys)
+        id: StoryActivity(
+          stories7d: n7[id] ?? 0,
+          days7d: days[id]?.length ?? 0,
+          stories30d: n30[id]!,
+        ),
+    };
+  }
 
   void _deleteTarget(int targetId) {
     final ids = _contents.values

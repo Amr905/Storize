@@ -110,6 +110,7 @@ void main() {
         'last_success_at': 'INTEGER',
         'last_check_outcome': 'TEXT',
         'last_check_code': 'TEXT',
+        'check_cadence': 'TEXT',
       },
       'content': {
         'id': 'INTEGER',

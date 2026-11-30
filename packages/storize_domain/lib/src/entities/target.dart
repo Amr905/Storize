@@ -36,6 +36,7 @@ final class Target {
     this.lastSuccessAt,
     this.lastCheckOutcome,
     this.lastCheckCode,
+    this.checkCadence = CheckCadence.auto,
   }) : assert(
          trackStories || trackPosts || trackReels,
          'At least one track flag must be on (FR-65, FR-67)',
@@ -133,6 +134,9 @@ final class Target {
   /// never a URL, id or message from Instagram (FR-75).
   final String? lastCheckCode;
 
+  /// How often stories of this target are checked (FR-83).
+  final CheckCadence checkCadence;
+
   /// Returns a copy with the given fields replaced. Pass null to clear a
   /// nullable field. `platform` cannot change; `remoteUserId` changes only
   /// when a pending lookup resolves (FR-73).
@@ -164,6 +168,7 @@ final class Target {
     Object? lastSuccessAt = unset,
     Object? lastCheckOutcome = unset,
     Object? lastCheckCode = unset,
+    CheckCadence? checkCadence,
   }) => Target(
     id: id ?? this.id,
     platform: platform,
@@ -202,6 +207,7 @@ final class Target {
       this.lastCheckOutcome,
     ),
     lastCheckCode: pick<String>(lastCheckCode, this.lastCheckCode),
+    checkCadence: checkCadence ?? this.checkCadence,
   );
 
   @override
@@ -235,7 +241,8 @@ final class Target {
           other.highlightsEnabled == highlightsEnabled &&
           other.lastSuccessAt == lastSuccessAt &&
           other.lastCheckOutcome == lastCheckOutcome &&
-          other.lastCheckCode == lastCheckCode);
+          other.lastCheckCode == lastCheckCode &&
+          other.checkCadence == checkCadence);
 
   @override
   int get hashCode => Object.hashAll([
@@ -267,6 +274,7 @@ final class Target {
     lastSuccessAt,
     lastCheckOutcome,
     lastCheckCode,
+    checkCadence,
   ]);
 
   /// Omits [note] and [displayName], which are personal content.

@@ -2242,4 +2242,46 @@
     "description": "Tooltip and screen-reader label of the expiring pill (FR-82).",
     "placeholders": {"count": {"type": "int"}}
   }
+  ,
+  "cadenceEveryMin": "every {minutes} min",
+  "@cadenceEveryMin": {
+    "description": "How often an account is checked, in minutes (FR-83). Used after 'Auto', and on Health. Lower case; it follows a dot or a label.",
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "cadenceEveryHours": "{hours, plural, =1{every hour} other{every {hours} h}}",
+  "@cadenceEveryHours": {
+    "description": "How often an account is checked, in whole hours (FR-83).",
+    "placeholders": {"hours": {"type": "int"}}
+  },
+  "tdtCheckFreqLabel": "Check frequency",
+  "@tdtCheckFreqLabel": {"description": "S-09 row label and sheet title: how often this account is checked for stories (FR-83)."},
+  "tdtCheckFreqAutoValue": "Auto · {every}",
+  "@tdtCheckFreqAutoValue": {
+    "description": "S-09 row value when the frequency is automatic: Auto and the interval the app picked now.",
+    "placeholders": {"every": {"type": "String"}}
+  },
+  "tdtCheckFreqAuto": "Auto",
+  "@tdtCheckFreqAuto": {"description": "Check frequency choice: the app picks it."},
+  "tdtCheckFreqAutoHint": "Checks more often when this account posts stories often, and less often when it is quiet.",
+  "@tdtCheckFreqAutoHint": {"description": "Description of the Auto check frequency (FR-83)."},
+  "tdtCheckFreqOften": "Often",
+  "@tdtCheckFreqOften": {"description": "Check frequency choice: every 15 minutes."},
+  "tdtCheckFreqOftenHint": "Every 15 minutes. Uses more of the Instagram request budget.",
+  "@tdtCheckFreqOftenHint": {"description": "Description of the Often check frequency (FR-83)."},
+  "tdtCheckFreqNormal": "Normal",
+  "@tdtCheckFreqNormal": {"description": "Check frequency choice: the story interval from Settings."},
+  "tdtCheckFreqNormalHint": "Like your story check interval in Settings: {every}.",
+  "@tdtCheckFreqNormalHint": {
+    "description": "Description of the Normal check frequency; ends with the interval, such as 'every 30 min' (FR-83).",
+    "placeholders": {"every": {"type": "String"}}
+  },
+  "tdtCheckFreqRarely": "Rarely",
+  "@tdtCheckFreqRarely": {"description": "Check frequency choice: every 6 hours."},
+  "tdtCheckFreqRarelyHint": "Every 6 hours. Good for accounts you rarely care about.",
+  "@tdtCheckFreqRarelyHint": {"description": "Description of the Rarely check frequency (FR-83)."},
+  "hltLastSuccessEvery": "{last} · {every}",
+  "@hltLastSuccessEvery": {
+    "description": "Health, per account: the last check line, then how often the account is checked, such as 'Last success 5 min ago · every 30 min' (FR-83).",
+    "placeholders": {"last": {"type": "String"}, "every": {"type": "String"}}
+  }
 }

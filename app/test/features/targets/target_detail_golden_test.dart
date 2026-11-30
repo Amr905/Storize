@@ -54,6 +54,20 @@ void main() {
       await _golden(t, 'target_detail_not_visible', b);
     });
 
+    testWidgets('target_detail_check_frequency golden (${b.name})', (t) async {
+      final rig = await _richRig();
+      await pumpDetail(t, rig: rig, targetId: 1, brightness: b);
+      final l10n = AppLocalizations.of(t.element(find.byType(Scaffold).first));
+      await t.scrollUntilVisible(
+        find.byTooltip(l10n.tdtCheckFreqLabel),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.tap(find.byTooltip(l10n.tdtCheckFreqLabel));
+      await t.pumpAndSettle();
+      await _golden(t, 'target_detail_check_frequency', b);
+    });
+
     testWidgets('remove_target golden (${b.name})', (t) async {
       final rig = await _richRig();
       await pumpDetail(t, rig: rig, targetId: 1, brightness: b);

@@ -26,6 +26,9 @@ class FakeWeb implements LoginWebViewController {
   int reloads = 0;
   LoginWebViewEvents? events;
 
+  /// How often the schedule was re-applied through the composition (FR-83).
+  int reapplies = 0;
+
   @override
   Future<Map<String, String>> readCookies() async => cookies;
 
@@ -121,6 +124,9 @@ class OnbRig {
   final settings = FakeSettingsRepo();
   final clock = FakeClock(DateTime.utc(2026, 11, 21, 10));
   LoginWebViewEvents? events;
+
+  /// How often the schedule was re-applied through the composition (FR-83).
+  int reapplies = 0;
   late ProviderContainer container;
   late GoRouter router;
 
@@ -187,6 +193,7 @@ class OnbRig {
         accountRepoProvider.overrideWithValue(accountsOverride ?? accounts),
         settingsRepoProvider.overrideWithValue(settings),
         clockProvider.overrideWithValue(clock),
+        scheduleReapplyProvider.overrideWithValue(() async => reapplies++),
       ],
     );
     addTearDown(container.dispose);

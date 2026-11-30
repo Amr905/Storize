@@ -407,14 +407,7 @@ class LoginController extends Notifier<LoginState>
     // killing the app at S-03 shows setup again at the next start.
     // Log out cancels every schedule (T-033); put them back for this run.
     try {
-      final st = await ref.read(settingsRepoProvider).get();
-      await ref
-          .read(schedulerProvider)
-          .apply(
-            storyMin: st.storyIntervalMin,
-            postMin: st.postIntervalMin,
-            wifiOnly: st.wifiOnly,
-          );
+      await ref.read(scheduleReapplyProvider)();
     } on Object {
       // The next foreground start re-applies the schedule.
     }

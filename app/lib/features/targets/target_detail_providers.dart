@@ -84,6 +84,14 @@ class TargetDetailActions {
     await _targets.update(current.copyWith(category: category));
   }
 
+  /// Saves the check frequency of the stories (FR-83). Throws when the
+  /// repository fails.
+  Future<void> setCadence(Target target, CheckCadence cadence) async {
+    final current = await _targets.getById(target.id);
+    if (current == null) return;
+    await _targets.update(current.copyWith(checkCadence: cadence));
+  }
+
   /// Saves the note. Blank text clears it. Throws when the repository fails.
   Future<void> setNote(Target target, String text) async {
     final current = await _targets.getById(target.id);
