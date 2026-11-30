@@ -5,7 +5,7 @@ import 'package:storize_domain/storize_domain.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// [ContentRepo] over [ContentDao].
-final class DriftContentRepo implements ContentRepo {
+final class DriftContentRepo implements ContentRepo, StoryActivityRepo {
   /// Creates the repo over [db].
   ///
   /// The library stream waits [libraryDebounce] after a burst of changes (one
@@ -14,7 +14,8 @@ final class DriftContentRepo implements ContentRepo {
   DriftContentRepo(
     StorizeDatabase db, {
     this.libraryDebounce = defaultLibraryDebounce,
-  }) : _dao = db.contentDao;
+  }) : _db = db,
+       _dao = db.contentDao;
 
   /// Default quiet period of the library stream.
   static const Duration defaultLibraryDebounce = Duration(milliseconds: 75);
@@ -23,9 +24,45 @@ final class DriftContentRepo implements ContentRepo {
   /// changes that land in the same event-loop turn.
   final Duration libraryDebounce;
 
+  final StorizeDatabase _db;
   final ContentDao _dao;
 
   static const _contentKey = '(target_id, kind, remote_id)';
+
+  @override
+  Future<Map<int, StoryActivity>> storyActivity(DateTime now) async {
+    final utc = now.toUtc();
+    final from7 = utc.subtract(const Duration(days: 7)).millisecondsSinceEpoch;
+    final from30 = utc
+        .subtract(const Duration(days: 30))
+        .millisecondsSinceEpoch;
+    // UTC days: epoch ms divided by one day, so the phone's zone is not used.
+    // Uses idx_content_kind_posted_at.
+    final rows = await _db
+        .customSelect(
+          'SELECT target_id, COUNT(*) AS n30, '
+          'SUM(posted_at >= ?) AS n7, '
+          'COUNT(DISTINCT CASE WHEN posted_at >= ? '
+          'THEN posted_at / 86400000 END) AS d7 '
+          "FROM content WHERE kind = 'STORY' AND posted_at >= ? "
+          'GROUP BY target_id',
+          variables: [
+            Variable<int>(from7),
+            Variable<int>(from7),
+            Variable<int>(from30),
+          ],
+          readsFrom: {_db.contents},
+        )
+        .get();
+    return {
+      for (final r in rows)
+        r.read<int>('target_id'): StoryActivity(
+          stories7d: r.read<int>('n7'),
+          days7d: r.read<int>('d7'),
+          stories30d: r.read<int>('n30'),
+        ),
+    };
+  }
 
   @override
   Stream<List<ContentWithMedia>> watchLibrary(ContentFilter filter) =>

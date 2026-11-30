@@ -4234,6 +4234,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 story expires within 2 hours and isn\'t saved yet} other{{count} stories expire within 2 hours and aren\'t saved yet}}'**
   String tgtExpiringHint(int count);
+
+  /// How often an account is checked, in minutes (FR-83). Used after 'Auto', and on Health. Lower case; it follows a dot or a label.
+  ///
+  /// In en, this message translates to:
+  /// **'every {minutes} min'**
+  String cadenceEveryMin(int minutes);
+
+  /// How often an account is checked, in whole hours (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =1{every hour} other{every {hours} h}}'**
+  String cadenceEveryHours(int hours);
+
+  /// S-09 row label and sheet title: how often this account is checked for stories (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'Check frequency'**
+  String get tdtCheckFreqLabel;
+
+  /// S-09 row value when the frequency is automatic: Auto and the interval the app picked now.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto · {every}'**
+  String tdtCheckFreqAutoValue(String every);
+
+  /// Check frequency choice: the app picks it.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get tdtCheckFreqAuto;
+
+  /// Description of the Auto check frequency (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'Checks more often when this account posts stories often, and less often when it is quiet.'**
+  String get tdtCheckFreqAutoHint;
+
+  /// Check frequency choice: every 15 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Often'**
+  String get tdtCheckFreqOften;
+
+  /// Description of the Often check frequency (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'Every 15 minutes. Uses more of the Instagram request budget.'**
+  String get tdtCheckFreqOftenHint;
+
+  /// Check frequency choice: the story interval from Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get tdtCheckFreqNormal;
+
+  /// Description of the Normal check frequency; ends with the interval, such as 'every 30 min' (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'Like your story check interval in Settings: {every}.'**
+  String tdtCheckFreqNormalHint(String every);
+
+  /// Check frequency choice: every 6 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarely'**
+  String get tdtCheckFreqRarely;
+
+  /// Description of the Rarely check frequency (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'Every 6 hours. Good for accounts you rarely care about.'**
+  String get tdtCheckFreqRarelyHint;
+
+  /// Health, per account: the last check line, then how often the account is checked, such as 'Last success 5 min ago · every 30 min' (FR-83).
+  ///
+  /// In en, this message translates to:
+  /// **'{last} · {every}'**
+  String hltLastSuccessEvery(String last, String every);
 }
 
 class _AppLocalizationsDelegate

@@ -38,6 +38,10 @@ abstract interface class TaskNotifier {
   Future<void> checkingDone();
 }
 
+/// How many story targets a periodic check would visit now (FR-83: only the
+/// due ones), or null when the cadence is off. Reads local state only.
+typedef DueStoryCounter = Future<int?> Function();
+
 /// How many active targets a check of [scope] (and [targetId]) would visit.
 typedef ActiveTargetCounter = Future<int> Function(
   CheckScope scope,
@@ -132,6 +136,7 @@ final class TaskRouter {
     this._checkLease,
     this._carryOver,
     this._carryOverBudgetDelay,
+    this._dueStories,
     this.budget = const Duration(minutes: 9),
     this.startMargin = const Duration(seconds: 30),
   });
@@ -159,6 +164,7 @@ final class TaskRouter {
   final DiagnosticLog? _log;
   final TaskNotifier? _notifier;
   final ActiveTargetCounter? _activeTargets;
+  final DueStoryCounter? _dueStories;
   final HistoryRunner? _history;
   final HistoryProbe? _historyProbe;
   final HighlightsRunner? _highlights;
@@ -383,7 +389,7 @@ final class TaskRouter {
     int? targetId,
     DateTime deadline,
   ) async {
-    final shown = await _showChecking(scope, targetId);
+    final shown = await _showChecking(scope, targetId, trigger);
     try {
       return await _runCheck(
         scope: scope,
@@ -396,12 +402,20 @@ final class TaskRouter {
     }
   }
 
-  Future<bool> _showChecking(CheckScope scope, int? targetId) async {
+  Future<bool> _showChecking(
+    CheckScope scope,
+    int? targetId,
+    CheckTrigger trigger,
+  ) async {
     final notifier = _notifier;
     final count = _activeTargets;
     if (notifier == null || count == null) return false;
     try {
-      final n = await count(scope, targetId);
+      final due =
+          scope == CheckScope.stories && trigger == CheckTrigger.periodic
+          ? await _dueStories?.call()
+          : null;
+      final n = due ?? await count(scope, targetId);
       if (n < 1) return false;
       await notifier.checkingStarted(n);
       return true;

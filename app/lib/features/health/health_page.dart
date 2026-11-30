@@ -4,6 +4,7 @@ import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
 import 'package:storize_app/features/health/health_providers.dart';
 import 'package:storize_app/features/health/health_view.dart';
+import 'package:storize_app/features/targets/target_detail_cadence.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
 import 'package:storize_app/ui/ui.dart';
 import 'package:storize_domain/storize_domain.dart';
@@ -304,9 +305,13 @@ class _AccountRow extends StatelessWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final username = target.username;
-    final last = target.lastSuccessAt == null
+    final lastOnly = target.lastSuccessAt == null
         ? l10n.hltNoSuccess
         : l10n.hltLastSuccess(healthAgoText(l10n, target.lastSuccessAt, now));
+    final interval = target.storyInterval;
+    final last = interval == null
+        ? lastOnly
+        : l10n.hltLastSuccessEvery(lastOnly, cadenceEveryText(l10n, interval));
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(
         horizontal: StorizeSpacing.cardPadding,

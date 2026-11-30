@@ -85,6 +85,10 @@ class Targets extends Table {
   TextColumn get lastCheckOutcome =>
       text().nullable().map(const TargetCheckOutcomeConverter())();
   TextColumn get lastCheckCode => text().nullable()();
+  // Added in schema v5 (T-066, FR-83): how often stories are checked.
+  TextColumn get checkCadence => text()
+      .map(const CheckCadenceConverter())
+      .withDefault(const Constant('AUTO'))();
 
   @override
   List<Set<Column>> get uniqueKeys => [

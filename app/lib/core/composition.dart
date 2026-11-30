@@ -505,6 +505,7 @@ final class AppComposition {
         activity: activity,
         settings: parts.settings,
         clock: clock,
+        storyActivity: content,
       ),
       backfillHistory: backfillHistory,
       resolvePendingTargets: ResolvePendingTargets(
@@ -801,22 +802,19 @@ final class AppComposition {
         .watch()
         .map((s) => (s.storyIntervalMin, s.postIntervalMin, s.wifiOnly))
         .distinct()
-        .asyncMap((v) async {
-          try {
-            await scheduler.apply(
-              storyMin: v.$1,
-              postMin: v.$2,
-              wifiOnly: v.$3,
-            );
-          } on Object catch (error) {
-            log.log(
-              LogLevel.warn,
-              'scheduler',
-              'apply_failed type=${error.runtimeType}',
-            );
-          }
-        })
+        // A settings change always applies: the settings screen also applies
+        // the plain interval itself, and this call (later) must win.
+        .asyncMap((_) => _applySchedule(force: true))
         .listen((_) {});
+    // FR-83: the story task runs every 15 minutes while some account needs
+    // it, so a change of a target (cadence, new stories, a new account)
+    // re-evaluates it. Equal values are not applied twice.
+    _subscriptions.add(
+      targets
+          .watchAll()
+          .asyncMap((_) => _applySchedule())
+          .listen((_) {}, onError: (Object _) {}),
+    );
     _subscriptions.add(sub);
     // T-063: the foreground governor follows the request pace live.
     _subscriptions.add(
@@ -854,6 +852,70 @@ final class AppComposition {
           .listen((_) {}),
     );
     return sub;
+  }
+
+  (int, int, bool)? _appliedSchedule;
+  Future<void> _applyChain = Future<void>.value();
+
+  /// Registers the periodic tasks for the current settings and targets, unless
+  /// they are registered like this already (unless [force]). Calls are
+  /// serialized.
+  Future<void> _applySchedule({bool force = false}) {
+    final next = _applyChain.then((_) async {
+      try {
+        final s = await settings.get();
+        final storyMin = await _effectiveStoryMin(s.storyIntervalMin);
+        final wanted = (storyMin, s.postIntervalMin, s.wifiOnly);
+        if (!force && wanted == _appliedSchedule) return;
+        await scheduler.apply(
+          storyMin: storyMin,
+          postMin: s.postIntervalMin,
+          wifiOnly: s.wifiOnly,
+        );
+        _appliedSchedule = wanted;
+      } on Object catch (error) {
+        log.log(
+          LogLevel.warn,
+          'scheduler',
+          'apply_failed type=${error.runtimeType}',
+        );
+      }
+    });
+    _applyChain = next;
+    return next;
+  }
+
+  /// The period of the story task (FR-83): 15 minutes while any account is
+  /// checked more often than the global interval [globalMin], else
+  /// [globalMin]. A run with nothing due ends after one local read.
+  Future<int> _effectiveStoryMin(int globalMin) async {
+    const fast = 15;
+    if (globalMin <= fast) return globalMin;
+    final StoryActivityRepo source;
+    switch (content) {
+      case final StoryActivityRepo repo:
+        source = repo;
+      default:
+        return globalMin;
+    }
+    try {
+      final now = clock.now();
+      final activity = await source.storyActivity(now);
+      final normal = Duration(minutes: globalMin);
+      final intervals = [
+        for (final t in await targets.listActive(CheckScope.stories))
+          if (t.platform == platform.id)
+            StoryCadence.intervalFor(
+              t,
+              now,
+              normal: normal,
+              activity: activity[t.id],
+            ),
+      ];
+      return StoryCadence.needsFastTask(intervals, normal) ? fast : globalMin;
+    } on Object catch (_) {
+      return globalMin;
+    }
   }
 
   final List<StreamSubscription<void>> _subscriptions = [];

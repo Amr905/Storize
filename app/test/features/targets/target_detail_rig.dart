@@ -33,6 +33,7 @@ class DetailRig {
   late final FakeMediaCache cache;
   late final FakeGalleryStore gallery;
   final FakeClock clock = FakeClock(detailNow);
+  final FakeSettingsRepo settings = FakeSettingsRepo();
   final FakeAccountRepo accounts = FakeAccountRepo();
   final FakeStorageInfo storage = FakeStorageInfo();
   final FakeCheckNow checkNow = FakeCheckNow();
@@ -74,6 +75,7 @@ class DetailRig {
     DateTime? lastStoriesCheckAt,
     DateTime? lastNewStoryAt,
     DateTime? lastNewPostAt,
+    CheckCadence cadence = CheckCadence.auto,
   }) => targets.insert(
     Target(
       id: Target.unsavedId,
@@ -93,6 +95,7 @@ class DetailRig {
       lastStoriesCheckAt: lastStoriesCheckAt?.toUtc(),
       lastNewStoryAt: lastNewStoryAt?.toUtc(),
       lastNewPostAt: lastNewPostAt?.toUtc(),
+      checkCadence: cadence,
     ),
   );
 
@@ -100,6 +103,7 @@ class DetailRig {
   Future<int> addContent(
     Target target, {
     ContentKind kind = ContentKind.story,
+    DateTime? postedAt,
   }) async {
     _seq++;
     final isPost = kind == ContentKind.post;
@@ -111,7 +115,7 @@ class DetailRig {
         remoteId: 'r$_seq',
         shortcode: isPost ? 's$_seq' : null,
         postType: isPost ? PostType.photo : null,
-        postedAt: detailNow.subtract(Duration(hours: _seq)),
+        postedAt: postedAt ?? detailNow.subtract(Duration(hours: _seq)),
         detectedAt: detailNow.subtract(Duration(hours: _seq)),
         slideCount: 1,
         status: ContentStatus.done,
@@ -155,6 +159,7 @@ class DetailRig {
     galleryStoreProvider.overrideWithValue(gallery),
     mediaCacheProvider.overrideWithValue(cache),
     clockProvider.overrideWithValue(clock),
+    settingsRepoProvider.overrideWithValue(settings),
     storageInfoProvider.overrideWithValue(storage),
     checkNowActionProvider.overrideWithValue(checkNow),
     libraryThumbBuilderProvider.overrideWithValue(fakeThumb),

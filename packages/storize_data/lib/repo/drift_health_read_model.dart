@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:storize_data/db/db.dart';
 import 'package:storize_data/repo/drift_account_repo.dart';
 import 'package:storize_data/repo/drift_check_run_repo.dart';
+import 'package:storize_data/repo/drift_content_repo.dart';
 import 'package:storize_data/repo/drift_governor_lease_repo.dart';
 import 'package:storize_data/repo/drift_target_repo.dart';
 import 'package:storize_domain/storize_domain.dart';
@@ -28,7 +29,8 @@ final class DriftHealthReadModel implements HealthReadModel {
        _accounts = DriftAccountRepo(db),
        _leases = DriftGovernorLeaseRepo(db, clock),
        _checkRuns = DriftCheckRunRepo(db),
-       _targets = DriftTargetRepo(db);
+       _targets = DriftTargetRepo(db),
+       _content = DriftContentRepo(db);
 
   /// The bucket capacity (ADR-9, default 6).
   final int burst;
@@ -43,6 +45,7 @@ final class DriftHealthReadModel implements HealthReadModel {
   final GovernorLeaseRepo _leases;
   final CheckRunRepo _checkRuns;
   final TargetRepo _targets;
+  final StoryActivityRepo _content;
 
   @override
   Future<HealthSnapshot> read() async {
@@ -54,6 +57,8 @@ final class DriftHealthReadModel implements HealthReadModel {
     final posts = await _checkRuns.lastFinished(CheckScope.posts);
     final targets = await _targets.watchAll().first;
     final saved = await _savedToday(now);
+    final activity = await _content.storyActivity(now);
+    final normal = Duration(minutes: settings.storyIntervalMin);
 
     final bucket = lease?.bucket;
     final backoff = bucket?.backoffUntil;
@@ -92,6 +97,15 @@ final class DriftHealthReadModel implements HealthReadModel {
             lastOutcome: t.lastCheckOutcome,
             lastCode: t.lastCheckCode,
             savedToday: saved[t.id] ?? 0,
+            cadence: t.checkCadence,
+            storyInterval: t.trackStories
+                ? StoryCadence.intervalFor(
+                    t,
+                    now,
+                    normal: normal,
+                    activity: activity[t.id],
+                  )
+                : null,
           ),
       ],
     );

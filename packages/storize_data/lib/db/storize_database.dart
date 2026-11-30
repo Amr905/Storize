@@ -104,7 +104,7 @@ class StorizeDatabase extends _$StorizeDatabase {
   static const String databaseName = 'storize';
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -147,6 +147,11 @@ class StorizeDatabase extends _$StorizeDatabase {
       await m.addColumn(t, t.lastSuccessAt);
       await m.addColumn(t, t.lastCheckOutcome);
       await m.addColumn(t, t.lastCheckCode);
+    },
+    from4To5: (m, schema) async {
+      // v5 (T-066, FR-83): the check frequency of each target.
+      final t = schema.target;
+      await m.addColumn(t, t.checkCadence);
     },
   );
 

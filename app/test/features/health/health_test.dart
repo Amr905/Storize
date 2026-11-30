@@ -117,6 +117,23 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('FR-83: each account line shows how often it is checked', (
+    t,
+  ) async {
+    final model = FakeHealthReadModel(healthSnapshot());
+    await t.pumpWidget(
+      healthApp(home: const HealthPage(), overrides: healthOverrides(model)),
+    );
+    await t.pumpAndSettle();
+
+    expect(find.text('Last success 8 min ago · every 15 min'), findsOneWidget);
+    expect(find.text('Last success 2 h ago · every 3 h'), findsOneWidget);
+    expect(find.textContaining('· every 30 min'), findsOneWidget);
+    // Paused and waiting accounts have no interval.
+    expect(find.textContaining('every'), findsNWidgets(4));
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('no pause row when the budget is free', (t) async {
     final model = FakeHealthReadModel(healthSnapshot(paused: false));
     await t.pumpWidget(

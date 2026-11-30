@@ -55,6 +55,7 @@ export 'src/usecases/resolve_pending_targets.dart';
 export 'src/usecases/run_check.dart';
 export 'src/usecases/save_from_link.dart';
 export 'src/usecases/save_preview_items.dart';
+export 'src/usecases/story_cadence.dart';
 export 'src/usecases/sync_highlights.dart';
 export 'src/usecases/thumbnail_service.dart';
 export 'src/usecases/verify_session.dart';

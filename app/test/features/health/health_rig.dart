@@ -26,6 +26,7 @@ HealthTarget _t(
   String? code,
   int saved = 0,
   TargetStatus status = TargetStatus.active,
+  Duration? interval,
 }) => HealthTarget(
   id: id,
   username: name,
@@ -34,6 +35,7 @@ HealthTarget _t(
   lastOutcome: outcome,
   lastCode: code,
   savedToday: saved,
+  storyInterval: interval,
 );
 
 /// The standard snapshot: a healthy session, part of the budget used, a
@@ -68,12 +70,14 @@ HealthSnapshot healthSnapshot({
           lastSuccessAt: healthNow.subtract(const Duration(minutes: 8)),
           outcome: TargetCheckOutcome.ok,
           saved: 3,
+          interval: const Duration(minutes: 15),
         ),
         _t(
           2,
           'brandx',
           lastSuccessAt: healthNow.subtract(const Duration(hours: 2)),
           outcome: TargetCheckOutcome.nothingNew,
+          interval: const Duration(hours: 3),
         ),
         _t(
           3,
@@ -81,6 +85,7 @@ HealthSnapshot healthSnapshot({
           lastSuccessAt: healthNow.subtract(const Duration(days: 1)),
           outcome: TargetCheckOutcome.failed,
           code: 'network',
+          interval: const Duration(minutes: 30),
         ),
         _t(
           4,
