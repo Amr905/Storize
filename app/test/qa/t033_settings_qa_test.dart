@@ -257,6 +257,13 @@ void main() {
     testWidgets('app lock row is mounted with the gallery note', (t) async {
       final rig = SettingsRig();
       await pumpSettings(t, rig);
+      // The page is a lazy list; later sections (T-068, T-069) push the lock
+      // row below the fold, so scroll to it first.
+      await t.scrollUntilVisible(
+        find.byType(AppLockRow),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byType(AppLockRow), findsOneWidget);
       expect(
         find.text(
