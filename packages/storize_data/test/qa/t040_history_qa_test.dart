@@ -100,16 +100,16 @@ void main() {
       );
     });
 
-    test('a fresh install is schema v7 with the defaults', () async {
+    test('a fresh install is schema v8 with the defaults', () async {
       final db = newDb();
       addTearDown(db.close);
-      expect(db.schemaVersion, 7);
+      expect(db.schemaVersion, 8);
       final id = await addTarget(db);
       final t = (await DriftTargetRepo(db).getById(id))!;
       expect(t.historyRange, HistoryRange.none);
       expect(t.highlightsEnabled, isFalse);
       final v = await db.customSelect('PRAGMA user_version').getSingle();
-      expect(v.read<int>('user_version'), 7);
+      expect(v.read<int>('user_version'), 8);
     });
   });
 

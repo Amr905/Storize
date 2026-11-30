@@ -73,6 +73,49 @@ void main() {
     expect(s.budget.availableNow, 0);
   });
 
+  test('each login has its own budget and pause on its own row', () async {
+    final a = await login();
+    final b = await h.accounts.upsert(
+      LoginAccount(
+        id: LoginAccount.unsavedId,
+        platform: PlatformId.instagram,
+        remoteUserId: 'self-2',
+        username: 'second_login',
+        status: AccountStatus.needsRelogin,
+        statusReason: 'CHECKPOINT',
+        connectedAt: t0,
+        lastSuccessAt: t0,
+      ),
+    );
+    final now = h.clock.now();
+    await h.leases.acquire(
+      accountId: b.id,
+      holder: 'test',
+      ttl: const Duration(minutes: 10),
+      initialBucket: GovernorBucket(
+        tokens: 2,
+        lastRefillAt: now,
+        backoffUntil: now.add(const Duration(hours: 1)),
+        backoffMultiplier: 2,
+      ),
+    );
+    final s = await model.read();
+    expect([for (final l in s.logins) l.id], [a.id, b.id]);
+    final first = s.logins.first;
+    expect(first.isPrimary, isTrue);
+    expect(first.budget.availableNow, 6);
+    expect(first.budget.pausedUntil, isNull);
+    final second = s.logins.last;
+    expect(second.isPrimary, isFalse);
+    expect(second.status, AccountStatus.needsRelogin);
+    expect(second.statusReason, 'CHECKPOINT');
+    expect(second.budget.availableNow, 2);
+    expect(second.budget.pausedUntil, now.add(const Duration(hours: 1)));
+    expect(second.lastSuccessAt, t0);
+    // The headline budget stays the primary's.
+    expect(s.budget.pausedUntil, isNull);
+  });
+
   test('tokens refill at the hourly rate, capped at the burst', () async {
     final account = await login();
     final now = h.clock.now();

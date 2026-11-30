@@ -16,6 +16,7 @@ final class LoginAccount {
     this.statusReason,
     this.lastSuccessAt,
     this.userAgent,
+    this.isPrimary = false,
   });
 
   /// The [id] of an entity that has not been stored yet.
@@ -48,6 +49,11 @@ final class LoginAccount {
   /// The WebView user agent that requests reuse.
   final String? userAgent;
 
+  /// Whether this is the primary login: the one interactive actions use
+  /// (preview, link save, Check now, adding a target). Exactly one row is
+  /// primary when any exists (FR-88).
+  final bool isPrimary;
+
   /// Returns a copy with the given fields replaced. Pass null to clear a
   /// nullable field.
   LoginAccount copyWith({
@@ -58,6 +64,7 @@ final class LoginAccount {
     DateTime? connectedAt,
     Object? lastSuccessAt = unset,
     Object? userAgent = unset,
+    bool? isPrimary,
   }) => LoginAccount(
     id: id ?? this.id,
     platform: platform,
@@ -68,6 +75,7 @@ final class LoginAccount {
     connectedAt: connectedAt ?? this.connectedAt,
     lastSuccessAt: pick<DateTime>(lastSuccessAt, this.lastSuccessAt),
     userAgent: pick<String>(userAgent, this.userAgent),
+    isPrimary: isPrimary ?? this.isPrimary,
   );
 
   @override
@@ -82,7 +90,8 @@ final class LoginAccount {
           other.statusReason == statusReason &&
           other.connectedAt == connectedAt &&
           other.lastSuccessAt == lastSuccessAt &&
-          other.userAgent == userAgent);
+          other.userAgent == userAgent &&
+          other.isPrimary == isPrimary);
 
   @override
   int get hashCode => Object.hash(
@@ -95,6 +104,7 @@ final class LoginAccount {
     connectedAt,
     lastSuccessAt,
     userAgent,
+    isPrimary,
   );
 
   @override

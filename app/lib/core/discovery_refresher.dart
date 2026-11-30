@@ -143,10 +143,26 @@ final class DiscoveryRefresher {
   }
 
   Future<DiscoveryRefreshOutcome> _refresh() async {
-    final account = await accounts.getActive();
-    if (account == null || account.status != AccountStatus.active) {
-      return DiscoveryRefreshOutcome.noAccount;
+    // Every usable login keeps its own discovery (FR-88); the primary's
+    // outcome is the one reported.
+    final usable = await accounts.listUsable();
+    if (usable.isEmpty) return DiscoveryRefreshOutcome.noAccount;
+    final first = await _refreshOne(usable.first);
+    for (final other in usable.skip(1)) {
+      try {
+        await _refreshOne(other);
+      } on Object catch (error) {
+        log?.log(
+          LogLevel.warn,
+          'discovery',
+          'refresh_failed type=${error.runtimeType}',
+        );
+      }
     }
+    return first;
+  }
+
+  Future<DiscoveryRefreshOutcome> _refreshOne(LoginAccount account) async {
     final id = account.id;
     final now = clock.now();
     final attempts = store is DiscoveryAttemptStore

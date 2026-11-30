@@ -50,7 +50,7 @@ final class DriftHealthReadModel implements HealthReadModel {
   @override
   Future<HealthSnapshot> read() async {
     final now = _clock.now().toUtc();
-    final account = await _accounts.getActive();
+    final account = await _accounts.getPrimary();
     final lease = account == null ? null : await _leases.read(account.id);
     final settings = await settingsRepo.get();
     final stories = await _checkRuns.lastFinished(CheckScope.stories);
@@ -60,6 +60,27 @@ final class DriftHealthReadModel implements HealthReadModel {
     final activity = await _content.storyActivity(now);
     final normal = Duration(minutes: settings.storyIntervalMin);
 
+    final logins = <HealthLogin>[];
+    for (final a in await _accounts.list()) {
+      final b = (await _leases.read(a.id))?.bucket;
+      final until = b?.backoffUntil;
+      logins.add(
+        HealthLogin(
+          id: a.id,
+          username: a.username,
+          status: a.status,
+          statusReason: a.statusReason,
+          isPrimary: a.isPrimary,
+          lastSuccessAt: a.lastSuccessAt,
+          budget: HealthBudget(
+            burst: burst,
+            callsPerHour: callsPerHour,
+            availableNow: b == null ? burst : _available(b, now),
+            pausedUntil: until != null && until.isAfter(now) ? until : null,
+          ),
+        ),
+      );
+    }
     final bucket = lease?.bucket;
     final backoff = bucket?.backoffUntil;
     final ends = [
@@ -72,6 +93,7 @@ final class DriftHealthReadModel implements HealthReadModel {
       session: account == null
           ? null
           : HealthSession(username: account.username, status: account.status),
+      logins: logins,
       budget: HealthBudget(
         burst: burst,
         callsPerHour: callsPerHour,

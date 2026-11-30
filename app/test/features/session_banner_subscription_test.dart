@@ -38,7 +38,25 @@ class _StrictAccountRepo implements AccountRepo {
   }
 
   @override
-  Future<LoginAccount?> getActive() => inner.getActive();
+  Stream<List<LoginAccount>> watchAll() => inner.watchAll();
+
+  @override
+  Future<LoginAccount?> getPrimary() => inner.getPrimary();
+
+  @override
+  Future<List<LoginAccount>> list() => inner.list();
+
+  @override
+  Future<List<LoginAccount>> listUsable() => inner.listUsable();
+
+  @override
+  Future<LoginAccount?> getById(int id) => inner.getById(id);
+
+  @override
+  Future<void> setPrimary(int id) => inner.setPrimary(id);
+
+  @override
+  Future<void> remove(int id) => inner.remove(id);
 
   @override
   Future<LoginAccount> upsert(LoginAccount account) => inner.upsert(account);

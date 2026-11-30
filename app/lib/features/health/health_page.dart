@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/core/ui_state.dart';
 import 'package:storize_app/core/ui_state_view.dart';
+import 'package:storize_app/features/health/health_logins.dart';
 import 'package:storize_app/features/health/health_providers.dart';
 import 'package:storize_app/features/health/health_view.dart';
 import 'package:storize_app/features/targets/target_detail_cadence.dart';
@@ -89,6 +90,12 @@ class _HealthBody extends StatelessWidget {
           _SectionHeader(l10n.hltLimitsTitle),
           _LimitsCard(snapshot: snapshot),
           const SizedBox(height: StorizeSpacing.s16),
+          // One row per login once there is more than one (FR-88).
+          if (snapshot.logins.length > 1) ...[
+            _SectionHeader(l10n.hltLoginsTitle),
+            HealthLoginRows(logins: snapshot.logins, now: snapshot.at),
+            const SizedBox(height: StorizeSpacing.s16),
+          ],
           _SectionHeader(l10n.hltAccountsTitle),
           _AccountsCard(targets: snapshot.targets, now: snapshot.at),
         ],

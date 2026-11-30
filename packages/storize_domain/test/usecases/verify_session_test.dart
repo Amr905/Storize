@@ -45,7 +45,7 @@ void main() {
     await seed(status: AccountStatus.needsRelogin, reason: 'OLD');
   });
 
-  Future<LoginAccount> current() async => (await accounts.getActive())!;
+  Future<LoginAccount> current() async => (await accounts.getPrimary())!;
 
   test(
     'a working session sets ACTIVE, clears the reason, stamps success',

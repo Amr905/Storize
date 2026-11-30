@@ -21,7 +21,7 @@ final targetsProvider = StreamProvider<List<Target>>(
 final FutureProvider<String?> targetsLoginNameProvider =
     FutureProvider.autoDispose<String?>(
       (ref) async =>
-          (await ref.watch(accountRepoProvider).getActive())?.username,
+          (await ref.watch(accountRepoProvider).getPrimary())?.username,
     );
 
 /// True when the login session is usable (BR-7): there is an account and its

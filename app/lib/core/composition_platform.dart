@@ -8,16 +8,22 @@ import 'package:storize_model/storize_model.dart';
 /// Builds the Instagram adapter for one login account.
 typedef PlatformFactory = Future<InstagramPlatform> Function(int accountId);
 
-/// The content platform of the active login account.
+/// The content platform of the logins (FR-88).
 ///
 /// `InstagramPlatform.assemble` is bound to one account ID (the session, the
-/// lease and the request budget are per account), but the active account
-/// changes at login and logout while the app runs. This wrapper asks
-/// `AccountRepo.getActive` at each call and keeps one adapter per account ID,
-/// so a new login is used at once and nothing is rebuilt per call.
+/// lease and the request budget are per account). This wrapper keeps one
+/// adapter per account ID and picks the adapter of each call:
 ///
-/// With no active account the adapter of account `0` is used: it has no
-/// stored session, so every call fails with `SessionInvalid` (BR-7) and sends
+/// 1. the login bound with `LoginScope.run` (RunCheck binds one per batch,
+///    the background router one per task), else
+/// 2. the first usable login, which is the primary one when it is usable.
+///
+/// When a call uses another login than the one before, the in-page session of
+/// the previous login is closed first: it holds the one app-wide WebView
+/// (lease) and its cookies, which must never reach the next login's session.
+///
+/// With no usable login the primary (or account `0`) is used: it has no
+/// working session, so every call fails with `SessionInvalid` (BR-7) and sends
 /// nothing.
 final class ActiveAccountPlatform
     implements ContentPlatform, ContentSignals, LinkedContentSource {
@@ -88,10 +94,39 @@ final class ActiveAccountPlatform
   final Map<int, Future<InstagramPlatform>> _cache = {};
   InstagramPlatform? _last;
 
-  Future<InstagramPlatform> _current() async {
-    final id = _fixedAccountId ?? (await _accounts.getActive())?.id ?? 0;
-    final platform = await _cache.putIfAbsent(id, () => _factory(id));
-    return _last = platform;
+  Future<int> _loginId() async {
+    final fixed = _fixedAccountId;
+    if (fixed != null) return fixed;
+    final bound = LoginScope.current;
+    if (bound != null) return bound;
+    final usable = await _accounts.listUsable();
+    if (usable.isNotEmpty) return usable.first.id;
+    return (await _accounts.getPrimary())?.id ?? 0;
+  }
+
+  late final LoginSwitchGate _gate = LoginSwitchGate(_close);
+
+  /// Runs [op] on the adapter of the login this call uses, through [_gate]:
+  /// a switch to another login waits until calls on the previous one finish,
+  /// then closes its in-page session (T-071 QA-1).
+  Future<T> _use<T>(Future<T> Function(InstagramPlatform p) op) async {
+    final id = await _loginId();
+    return _gate.run(id, () async {
+      final platform = await _cache.putIfAbsent(id, () => _factory(id));
+      _last = platform;
+      return op(platform);
+    });
+  }
+
+  /// One WebView at a time, and no cookie of login A in a session of B.
+  Future<void> _close(int accountId) async {
+    final old = _cache[accountId];
+    if (old == null) return;
+    try {
+      await (await old).closeInPage();
+    } on Object {
+      // Clean-up only.
+    }
   }
 
   @override
@@ -105,14 +140,14 @@ final class ActiveAccountPlatform
 
   @override
   Future<Result<RemoteUser>> resolveUser(String username) async =>
-      _interactive(() async => (await _current()).resolveUser(username));
+      _interactive(() => _use((p) => p.resolveUser(username)));
 
   @override
   Future<Result<RemoteUser>> refreshUser(
     String remoteUserId,
     String lastUsername,
   ) async => _interactive(
-    () async => (await _current()).refreshUser(remoteUserId, lastUsername),
+    () => _use((p) => p.refreshUser(remoteUserId, lastUsername)),
   );
 
   @override
@@ -120,7 +155,7 @@ final class ActiveAccountPlatform
     List<String> userIds, {
     required ExtractionPolicy policy,
   }) async => _prio(
-    () async => (await _current()).fetchStories(userIds, policy: policy),
+    () => _use((p) => p.fetchStories(userIds, policy: policy)),
   );
 
   @override
@@ -129,10 +164,12 @@ final class ActiveAccountPlatform
     DateTime watermark, {
     required ExtractionPolicy policy,
   }) async => _prio(
-    () async => (await _current()).fetchNewPosts(
-      userId,
-      watermark,
-      policy: policy,
+    () => _use(
+      (p) => p.fetchNewPosts(
+        userId,
+        watermark,
+        policy: policy,
+      ),
     ),
   );
 
@@ -142,10 +179,12 @@ final class ActiveAccountPlatform
     required ExtractionPolicy policy,
     String? cursor,
   }) async => _prio(
-    () async => (await _current()).fetchPostPage(
-      userId,
-      cursor: cursor,
-      policy: policy,
+    () => _use(
+      (p) => p.fetchPostPage(
+        userId,
+        cursor: cursor,
+        policy: policy,
+      ),
     ),
   );
 
@@ -154,7 +193,7 @@ final class ActiveAccountPlatform
     String userId, {
     required ExtractionPolicy policy,
   }) async => _prio(
-    () async => (await _current()).fetchHighlights(userId, policy: policy),
+    () => _use((p) => p.fetchHighlights(userId, policy: policy)),
   );
 
   @override
@@ -162,22 +201,23 @@ final class ActiveAccountPlatform
     List<String> highlightIds, {
     required ExtractionPolicy policy,
   }) async => _prio(
-    () async =>
-        (await _current()).fetchHighlightItems(highlightIds, policy: policy),
+    () => _use((p) => p.fetchHighlightItems(highlightIds, policy: policy)),
   );
 
   @override
   Future<Result<DateTime?>> latestPostTime(String userId) async =>
-      _prio(() async => (await _current()).latestPostTime(userId));
+      _prio(() => _use((p) => p.latestPostTime(userId)));
 
   @override
   Future<Result<LinkedItems>> fetchPostByShortcode(
     String shortcode, {
     required ExtractionPolicy policy,
   }) async => _interactive(
-    () async => (await _current()).fetchPostByShortcode(
-      shortcode,
-      policy: policy,
+    () => _use(
+      (p) => p.fetchPostByShortcode(
+        shortcode,
+        policy: policy,
+      ),
     ),
   );
 
@@ -186,18 +226,68 @@ final class ActiveAccountPlatform
     String highlightId, {
     required ExtractionPolicy policy,
   }) async => _interactive(
-    () async => (await _current()).fetchHighlightWithOwner(
-      highlightId,
-      policy: policy,
+    () => _use(
+      (p) => p.fetchHighlightWithOwner(
+        highlightId,
+        policy: policy,
+      ),
     ),
   );
 
   @override
   Future<Result<RemoteUser>> verifySession() async =>
-      _interactive(() async => (await _current()).verifySession());
+      _interactive(() => _use((p) => p.verifySession()));
 
   @override
   Stream<List<int>> openMedia(String url, {int fromByte = 0}) async* {
-    yield* (await _current()).openMedia(url, fromByte: fromByte);
+    // CDN download, not a WebView call: no login switch needed.
+    final id = await _loginId();
+    final platform = await _cache.putIfAbsent(id, () => _factory(id));
+    yield* platform.openMedia(url, fromByte: fromByte);
+  }
+}
+
+/// Lets calls for one login run together and makes a call for another login
+/// wait until none is running, then closes the previous login with [_close]
+/// before it starts (T-071 QA-1).
+///
+/// The switch bookkeeping runs with no await in between, so two logins that
+/// were both waiting cannot switch at the same time.
+final class LoginSwitchGate {
+  /// Creates a gate that closes a login's session with [_close].
+  LoginSwitchGate(this._close);
+
+  final Future<void> Function(int loginId) _close;
+
+  int? _current;
+  int _inFlight = 0;
+  Completer<void>? _idle;
+  Future<void> _ready = Future<void>.value();
+
+  /// The login of the calls running now or of the last call.
+  int? get current => _current;
+
+  /// Runs [op] for [loginId].
+  Future<T> run<T>(int loginId, Future<T> Function() op) async {
+    while (_current != null && _current != loginId && _inFlight > 0) {
+      await (_idle ??= Completer<void>()).future;
+    }
+    final previous = _current;
+    if (previous != null && previous != loginId) {
+      _ready = _close(previous);
+    }
+    _current = loginId;
+    _inFlight++;
+    try {
+      await _ready;
+      return await op();
+    } finally {
+      _inFlight--;
+      if (_inFlight == 0) {
+        final idle = _idle;
+        _idle = null;
+        idle?.complete();
+      }
+    }
   }
 }

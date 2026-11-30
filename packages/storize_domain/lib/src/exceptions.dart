@@ -133,3 +133,17 @@ final class GalleryWriteFailed extends GalleryStoreException {
   @override
   String toString() => 'GalleryWriteFailed($code)';
 }
+
+/// Thrown by `AccountRepo.upsert` when a new login would be the fourth
+/// (FR-88: at most [maxLogins] Instagram logins). Nothing is stored.
+@immutable
+final class TooManyLoginsException extends DomainException {
+  /// Creates the exception.
+  const TooManyLoginsException();
+
+  /// The most Instagram logins the app keeps.
+  static const int maxLogins = 3;
+
+  @override
+  String toString() => 'TooManyLoginsException(max $maxLogins)';
+}

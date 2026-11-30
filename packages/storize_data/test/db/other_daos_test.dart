@@ -124,8 +124,8 @@ void main() {
       expect(await count(db, 'login_account'), 1);
     });
 
-    test('getActive is the most recently connected row', () async {
-      expect(await db.accountDao.getActive(), isNull);
+    test('the first row is primary; a later one is not', () async {
+      expect(await db.accountDao.getPrimary(), isNull);
       await addAccount(db, remoteUserId: 'old');
       final newer = await db.accountDao.upsert(
         LoginAccountsCompanion.insert(
@@ -136,8 +136,11 @@ void main() {
           connectedAt: minutesAfter(5),
         ),
       );
-      expect((await db.accountDao.getActive())!.id, newer.id);
-      expect((await db.accountDao.watchActive().first)!.id, newer.id);
+      final first = (await db.accountDao.getAll()).first;
+      expect(first.remoteUserId, 'old');
+      expect((await db.accountDao.getPrimary())!.id, first.id);
+      expect((await db.accountDao.watchPrimary().first)!.id, first.id);
+      expect(newer.isPrimary, isFalse);
     });
 
     test(
@@ -154,12 +157,12 @@ void main() {
           AccountStatus.needsRelogin,
           reason: 'login_required',
         );
-        final row = (await db.accountDao.getActive())!;
+        final row = (await db.accountDao.getPrimary())!;
         expect(row.status, AccountStatus.needsRelogin);
         expect(row.statusReason, 'login_required');
         expect(row.lastSuccessAt, minutesAfter(2));
         await db.accountDao.setStatus(id, AccountStatus.active);
-        expect((await db.accountDao.getActive())!.statusReason, isNull);
+        expect((await db.accountDao.getPrimary())!.statusReason, isNull);
       },
     );
   });

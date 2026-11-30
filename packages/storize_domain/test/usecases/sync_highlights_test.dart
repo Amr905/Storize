@@ -213,7 +213,7 @@ void main() {
     });
 
     test('inactive session: no call', () async {
-      final a = (await accounts.getActive())!;
+      final a = (await accounts.getPrimary())!;
       await accounts.setStatus(a.id, AccountStatus.needsRelogin);
       expect((await sync.run(t.id)).outcome, HighlightsOutcome.sessionInactive);
       expect(platform.calls, isEmpty);

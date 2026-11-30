@@ -8,6 +8,18 @@ import 'package:storize_instagram/governor/governor.dart';
 import 'package:storize_instagram/page/user_initiated.dart';
 import 'package:storize_model/storize_model.dart';
 
+/// An optional capability of a [TaskNotifier]: the login alert names the
+/// login that needs attention (FR-88). The username is the user's own
+/// account and goes to the notification only, never to a log.
+abstract interface class LoginAlertNotifier implements TaskNotifier {
+  /// Login [accountId] ([username]) changed to [status].
+  Future<void> loginLost({
+    required int accountId,
+    required String username,
+    required AccountStatus status,
+  });
+}
+
 /// Shows the notifications of a finished task (T-022). Implemented by
 /// `NotificationService`; tests use a recording fake. Never throws.
 abstract interface class TaskNotifier {
@@ -683,6 +695,21 @@ final class TaskRouter {
   Future<void> _notifySession(CheckRunResult check) async {
     final notifier = _notifier;
     if (notifier == null) return;
+    if (check.lostLogins.isNotEmpty && notifier is LoginAlertNotifier) {
+      // One alert per login, naming it (FR-88).
+      for (final lost in check.lostLogins) {
+        try {
+          await notifier.loginLost(
+            accountId: lost.accountId,
+            username: lost.username,
+            status: lost.status,
+          );
+        } on Object catch (error) {
+          _logNotifyFailure(error);
+        }
+      }
+      return;
+    }
     final status = switch (check.run.errorCode) {
       'session_needs_relogin' => AccountStatus.needsRelogin,
       'session_restricted' => AccountStatus.restricted,

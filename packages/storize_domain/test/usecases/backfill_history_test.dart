@@ -349,7 +349,7 @@ void main() {
       expect(r.outcome, BackfillOutcome.sessionInvalid);
       expect(r.sessionStatus, AccountStatus.needsRelogin);
       expect(
-        (await h.accounts.getActive())?.status,
+        (await h.accounts.getPrimary())?.status,
         isNot(AccountStatus.active),
       );
       expect((await h.get(t.id)).historyProgress?.state, HistoryState.running);

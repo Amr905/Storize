@@ -132,7 +132,7 @@ void main() {
       'expired-session account still records a run (no silent idle)',
       () async {
         await r.add('1');
-        final acc = (await r.accounts.getActive())!;
+        final acc = (await r.accounts.getPrimary())!;
         await r.accounts.upsert(
           acc.copyWith(status: AccountStatus.needsRelogin),
         );

@@ -8,6 +8,7 @@ import 'package:storize_app/features/health/health_page.dart';
 import 'package:storize_app/features/library/library_page.dart';
 import 'package:storize_app/features/link/save_from_link_page.dart';
 import 'package:storize_app/features/lock/lock_page.dart';
+import 'package:storize_app/features/logins/logins_page.dart';
 import 'package:storize_app/features/onboarding/login_page.dart';
 import 'package:storize_app/features/onboarding/setup_page.dart';
 import 'package:storize_app/features/onboarding/welcome_page.dart';
@@ -141,6 +142,11 @@ GoRouter createRouter({
         path: Routes.accountPath,
         name: Routes.account,
         builder: (_, _) => const AccountPage(),
+      ),
+      GoRoute(
+        path: Routes.loginsPath,
+        name: Routes.logins,
+        builder: (_, _) => const LoginsPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(navigationShell: shell),

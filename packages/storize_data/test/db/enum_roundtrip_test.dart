@@ -22,7 +22,7 @@ void main() {
         remoteUserId: 'a-${status.name}',
         status: status,
       );
-      final row = (await db.accountDao.getActive())!;
+      final row = (await db.accountDao.getPrimary())!;
       expect(row.id, id);
       expect(row.status, status);
       expect(row.platform, PlatformId.instagram);

@@ -3,6 +3,7 @@ import 'package:storize_domain/src/entities/target.dart';
 import 'package:storize_domain/src/exceptions.dart';
 import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
+import 'package:storize_domain/src/ports/login_selector.dart';
 import 'package:storize_domain/src/repos/account_repo.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
 import 'package:storize_domain/src/usecases/backfill_history.dart';
@@ -121,8 +122,8 @@ final class ResolvePendingTargets {
     DateTime? deadline,
   ) async {
     if (ids.isEmpty) return const ResolvePendingResult();
-    final account = await _accounts.getActive();
-    if (account == null || account.status != AccountStatus.active) {
+    // Any usable login will do (the platform picks one).
+    if (await LoginScope.resolve(_accounts) == null) {
       return ResolvePendingResult(
         remaining: ids.length,
         stop: ResolveStop.session,

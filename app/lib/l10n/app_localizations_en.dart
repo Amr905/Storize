@@ -839,14 +839,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbErrUnusableBody => 'Try again or use another account.';
 
   @override
-  String get onbErrWrongAccountTitle => 'Account not switched';
-
-  @override
-  String onbErrWrongAccountBody(String username) {
-    return 'Checks keep using @$username.';
-  }
-
-  @override
   String get onbErrBusyTitle => 'Login isn\'t available right now';
 
   @override
@@ -858,20 +850,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbErrCancelledBody => 'No account was connected.';
-
-  @override
-  String onbSwitchTitle(String username) {
-    return 'Switch to @$username?';
-  }
-
-  @override
-  String get onbSwitchBody => 'Checks will use this account from now on.';
-
-  @override
-  String get onbSwitchConfirm => 'Switch';
-
-  @override
-  String get onbSwitchKeep => 'Keep current';
 
   @override
   String get onbSetupEyebrow => 'STEP 3 OF 3 · SETUP';
@@ -3287,4 +3265,123 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bkpRestoreDoneSettings => 'Settings replaced.';
+
+  @override
+  String get onbErrTooManyLoginsTitle => 'Login limit reached';
+
+  @override
+  String get onbErrTooManyLoginsBody =>
+      'Storize keeps up to 3 Instagram logins. Log one out under Settings > Instagram logins, then add this one.';
+
+  @override
+  String ntfLoginNeededFor(String username) {
+    return 'Instagram login @$username needs attention';
+  }
+
+  @override
+  String get lgnSettingsTitle => 'Instagram logins';
+
+  @override
+  String lgnSettingsSubtitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count logins',
+      one: '1 login',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get lgnIntro =>
+      'Checks are spread across your logins, each with its own request budget. If one is paused or logged out, the others keep going. The primary login is used when you act yourself, for example Check now or adding an account.';
+
+  @override
+  String get lgnEmpty => 'No Instagram login is connected.';
+
+  @override
+  String get lgnPrimaryBadge => 'Primary';
+
+  @override
+  String get lgnStatusOk => 'OK';
+
+  @override
+  String lgnStatusPaused(String time) {
+    return 'Paused until $time';
+  }
+
+  @override
+  String get lgnStatusLoggedOut => 'Logged out';
+
+  @override
+  String get lgnStatusCheckpoint => 'Checkpoint';
+
+  @override
+  String lgnRequests(int used, int total) {
+    return '$used of $total requests used';
+  }
+
+  @override
+  String get lgnAdd => 'Add another login';
+
+  @override
+  String get lgnAddLimit =>
+      'You can connect up to 3 logins. Log one out to add another.';
+
+  @override
+  String get lgnMakePrimary => 'Make primary';
+
+  @override
+  String get lgnLogInAgain => 'Log in again';
+
+  @override
+  String get lgnLogOut => 'Log out';
+
+  @override
+  String get lgnRemove => 'Remove';
+
+  @override
+  String lgnLogOutTitle(String username) {
+    return 'Log out @$username?';
+  }
+
+  @override
+  String get lgnLogOutBody =>
+      'Only this login is logged out. Your other logins, tracked accounts and saved items stay.';
+
+  @override
+  String get lgnLogOutConfirm => 'Log out';
+
+  @override
+  String lgnRemoveTitle(String username) {
+    return 'Remove @$username?';
+  }
+
+  @override
+  String get lgnRemoveBody =>
+      'The login leaves the list. Tracked accounts and saved items stay.';
+
+  @override
+  String get hltLoginsTitle => 'Instagram logins';
+
+  @override
+  String hltLoginBudget(int count, int max) {
+    return 'About $count of $max requests left';
+  }
+
+  @override
+  String hltLoginLastSuccess(String ago) {
+    return 'Last success: $ago';
+  }
+
+  @override
+  String hltLoginPausedUntil(String time) {
+    return 'Paused until $time';
+  }
+
+  @override
+  String get hltLoginNeedsAttention => 'Needs a new login';
+
+  @override
+  String get hltLoginCheckpoint => 'Instagram asked to verify this login';
 }

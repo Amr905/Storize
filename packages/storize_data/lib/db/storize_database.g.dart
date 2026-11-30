@@ -103,6 +103,21 @@ class $LoginAccountsTable extends LoginAccounts
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isPrimaryMeta = const VerificationMeta(
+    'isPrimary',
+  );
+  @override
+  late final GeneratedColumn<bool> isPrimary = GeneratedColumn<bool>(
+    'is_primary',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_primary" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -114,6 +129,7 @@ class $LoginAccountsTable extends LoginAccounts
     connectedAt,
     lastSuccessAt,
     userAgent,
+    isPrimary,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -162,6 +178,12 @@ class $LoginAccountsTable extends LoginAccounts
       context.handle(
         _userAgentMeta,
         userAgent.isAcceptableOrUnknown(data['user_agent']!, _userAgentMeta),
+      );
+    }
+    if (data.containsKey('is_primary')) {
+      context.handle(
+        _isPrimaryMeta,
+        isPrimary.isAcceptableOrUnknown(data['is_primary']!, _isPrimaryMeta),
       );
     }
     return context;
@@ -217,6 +239,10 @@ class $LoginAccountsTable extends LoginAccounts
         DriftSqlType.string,
         data['${effectivePrefix}user_agent'],
       ),
+      isPrimary: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_primary'],
+      )!,
     );
   }
 
@@ -247,6 +273,9 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
   final DateTime connectedAt;
   final DateTime? lastSuccessAt;
   final String? userAgent;
+
+  /// The primary login (interactive actions). One row at most (T-071).
+  final bool isPrimary;
   const LoginAccountRow({
     required this.id,
     required this.platform,
@@ -257,6 +286,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
     required this.connectedAt,
     this.lastSuccessAt,
     this.userAgent,
+    required this.isPrimary,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -290,6 +320,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
     if (!nullToAbsent || userAgent != null) {
       map['user_agent'] = Variable<String>(userAgent);
     }
+    map['is_primary'] = Variable<bool>(isPrimary);
     return map;
   }
 
@@ -310,6 +341,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
       userAgent: userAgent == null && nullToAbsent
           ? const Value.absent()
           : Value(userAgent),
+      isPrimary: Value(isPrimary),
     );
   }
 
@@ -328,6 +360,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
       connectedAt: serializer.fromJson<DateTime>(json['connectedAt']),
       lastSuccessAt: serializer.fromJson<DateTime?>(json['lastSuccessAt']),
       userAgent: serializer.fromJson<String?>(json['userAgent']),
+      isPrimary: serializer.fromJson<bool>(json['isPrimary']),
     );
   }
   @override
@@ -343,6 +376,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
       'connectedAt': serializer.toJson<DateTime>(connectedAt),
       'lastSuccessAt': serializer.toJson<DateTime?>(lastSuccessAt),
       'userAgent': serializer.toJson<String?>(userAgent),
+      'isPrimary': serializer.toJson<bool>(isPrimary),
     };
   }
 
@@ -356,6 +390,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
     DateTime? connectedAt,
     Value<DateTime?> lastSuccessAt = const Value.absent(),
     Value<String?> userAgent = const Value.absent(),
+    bool? isPrimary,
   }) => LoginAccountRow(
     id: id ?? this.id,
     platform: platform ?? this.platform,
@@ -368,6 +403,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
         ? lastSuccessAt.value
         : this.lastSuccessAt,
     userAgent: userAgent.present ? userAgent.value : this.userAgent,
+    isPrimary: isPrimary ?? this.isPrimary,
   );
   LoginAccountRow copyWithCompanion(LoginAccountsCompanion data) {
     return LoginAccountRow(
@@ -388,6 +424,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
           ? data.lastSuccessAt.value
           : this.lastSuccessAt,
       userAgent: data.userAgent.present ? data.userAgent.value : this.userAgent,
+      isPrimary: data.isPrimary.present ? data.isPrimary.value : this.isPrimary,
     );
   }
 
@@ -402,7 +439,8 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
           ..write('statusReason: $statusReason, ')
           ..write('connectedAt: $connectedAt, ')
           ..write('lastSuccessAt: $lastSuccessAt, ')
-          ..write('userAgent: $userAgent')
+          ..write('userAgent: $userAgent, ')
+          ..write('isPrimary: $isPrimary')
           ..write(')'))
         .toString();
   }
@@ -418,6 +456,7 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
     connectedAt,
     lastSuccessAt,
     userAgent,
+    isPrimary,
   );
   @override
   bool operator ==(Object other) =>
@@ -431,7 +470,8 @@ class LoginAccountRow extends DataClass implements Insertable<LoginAccountRow> {
           other.statusReason == this.statusReason &&
           other.connectedAt == this.connectedAt &&
           other.lastSuccessAt == this.lastSuccessAt &&
-          other.userAgent == this.userAgent);
+          other.userAgent == this.userAgent &&
+          other.isPrimary == this.isPrimary);
 }
 
 class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
@@ -444,6 +484,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
   final Value<DateTime> connectedAt;
   final Value<DateTime?> lastSuccessAt;
   final Value<String?> userAgent;
+  final Value<bool> isPrimary;
   const LoginAccountsCompanion({
     this.id = const Value.absent(),
     this.platform = const Value.absent(),
@@ -454,6 +495,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
     this.connectedAt = const Value.absent(),
     this.lastSuccessAt = const Value.absent(),
     this.userAgent = const Value.absent(),
+    this.isPrimary = const Value.absent(),
   });
   LoginAccountsCompanion.insert({
     this.id = const Value.absent(),
@@ -465,6 +507,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
     required DateTime connectedAt,
     this.lastSuccessAt = const Value.absent(),
     this.userAgent = const Value.absent(),
+    this.isPrimary = const Value.absent(),
   }) : platform = Value(platform),
        remoteUserId = Value(remoteUserId),
        username = Value(username),
@@ -480,6 +523,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
     Expression<int>? connectedAt,
     Expression<int>? lastSuccessAt,
     Expression<String>? userAgent,
+    Expression<bool>? isPrimary,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -491,6 +535,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
       if (connectedAt != null) 'connected_at': connectedAt,
       if (lastSuccessAt != null) 'last_success_at': lastSuccessAt,
       if (userAgent != null) 'user_agent': userAgent,
+      if (isPrimary != null) 'is_primary': isPrimary,
     });
   }
 
@@ -504,6 +549,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
     Value<DateTime>? connectedAt,
     Value<DateTime?>? lastSuccessAt,
     Value<String?>? userAgent,
+    Value<bool>? isPrimary,
   }) {
     return LoginAccountsCompanion(
       id: id ?? this.id,
@@ -515,6 +561,7 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
       connectedAt: connectedAt ?? this.connectedAt,
       lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
       userAgent: userAgent ?? this.userAgent,
+      isPrimary: isPrimary ?? this.isPrimary,
     );
   }
 
@@ -556,6 +603,9 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
     if (userAgent.present) {
       map['user_agent'] = Variable<String>(userAgent.value);
     }
+    if (isPrimary.present) {
+      map['is_primary'] = Variable<bool>(isPrimary.value);
+    }
     return map;
   }
 
@@ -570,7 +620,8 @@ class LoginAccountsCompanion extends UpdateCompanion<LoginAccountRow> {
           ..write('statusReason: $statusReason, ')
           ..write('connectedAt: $connectedAt, ')
           ..write('lastSuccessAt: $lastSuccessAt, ')
-          ..write('userAgent: $userAgent')
+          ..write('userAgent: $userAgent, ')
+          ..write('isPrimary: $isPrimary')
           ..write(')'))
         .toString();
   }
@@ -6956,6 +7007,7 @@ typedef $$LoginAccountsTableCreateCompanionBuilder =
       required DateTime connectedAt,
       Value<DateTime?> lastSuccessAt,
       Value<String?> userAgent,
+      Value<bool> isPrimary,
     });
 typedef $$LoginAccountsTableUpdateCompanionBuilder =
     LoginAccountsCompanion Function({
@@ -6968,6 +7020,7 @@ typedef $$LoginAccountsTableUpdateCompanionBuilder =
       Value<DateTime> connectedAt,
       Value<DateTime?> lastSuccessAt,
       Value<String?> userAgent,
+      Value<bool> isPrimary,
     });
 
 final class $$LoginAccountsTableReferences
@@ -7061,6 +7114,11 @@ class $$LoginAccountsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<bool> get isPrimary => $composableBuilder(
+    column: $table.isPrimary,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> targetsRefs(
     Expression<bool> Function($$TargetsTableFilterComposer f) f,
   ) {
@@ -7140,6 +7198,11 @@ class $$LoginAccountsTableOrderingComposer
     column: $table.userAgent,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isPrimary => $composableBuilder(
+    column: $table.isPrimary,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LoginAccountsTableAnnotationComposer
@@ -7187,6 +7250,9 @@ class $$LoginAccountsTableAnnotationComposer
 
   GeneratedColumn<String> get userAgent =>
       $composableBuilder(column: $table.userAgent, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPrimary =>
+      $composableBuilder(column: $table.isPrimary, builder: (column) => column);
 
   Expression<T> targetsRefs<T extends Object>(
     Expression<T> Function($$TargetsTableAnnotationComposer a) f,
@@ -7253,6 +7319,7 @@ class $$LoginAccountsTableTableManager
                 Value<DateTime> connectedAt = const Value.absent(),
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
                 Value<String?> userAgent = const Value.absent(),
+                Value<bool> isPrimary = const Value.absent(),
               }) => LoginAccountsCompanion(
                 id: id,
                 platform: platform,
@@ -7263,6 +7330,7 @@ class $$LoginAccountsTableTableManager
                 connectedAt: connectedAt,
                 lastSuccessAt: lastSuccessAt,
                 userAgent: userAgent,
+                isPrimary: isPrimary,
               ),
           createCompanionCallback:
               ({
@@ -7275,6 +7343,7 @@ class $$LoginAccountsTableTableManager
                 required DateTime connectedAt,
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
                 Value<String?> userAgent = const Value.absent(),
+                Value<bool> isPrimary = const Value.absent(),
               }) => LoginAccountsCompanion.insert(
                 id: id,
                 platform: platform,
@@ -7285,6 +7354,7 @@ class $$LoginAccountsTableTableManager
                 connectedAt: connectedAt,
                 lastSuccessAt: lastSuccessAt,
                 userAgent: userAgent,
+                isPrimary: isPrimary,
               ),
           withReferenceMapper: (p0) => p0
               .map(

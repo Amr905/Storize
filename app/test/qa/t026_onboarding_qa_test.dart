@@ -135,14 +135,13 @@ void main() {
       );
       await _login(t, rig);
       await t.pumpAndSettle();
-      final active = await rig.accounts.getActive();
+      final active = await rig.accounts.getPrimary();
       expect(active, isNotNull);
       expect(active!.id, isNot(_staging));
     });
 
-    testWidgets('decline keeps the previous account and its session', (
-      t,
-    ) async {
+    testWidgets('a different account is added; the first login and its '
+        'vault entry stay untouched (FR-88)', (t) async {
       final rig = OnbRig();
       final old = await rig.accounts.upsert(
         LoginAccount(
@@ -169,18 +168,56 @@ void main() {
       rig.platform.verifySessionResults.addOk(OnbRig.user('nour', '42'));
       await rig.pump(t, initial: Routes.loginPath);
       await _login(t, rig);
-      await t.pump();
-      final c = rig.container.read(loginControllerProvider.notifier);
+      await t.pumpAndSettle();
       expect(
         rig.container.read(loginControllerProvider).phase,
-        LoginPhase.confirmSwitch,
+        LoginPhase.connected,
       );
-      c.answerSwitch(confirm: false);
-      await t.pump();
-      await t.pump();
-      expect((await rig.accounts.getActive())!.remoteUserId, '7');
-      expect(rig.sessions.accountIds, {old.id});
+      final all = await rig.accounts.list();
+      expect(all, hasLength(2));
+      expect((await rig.accounts.getPrimary())!.id, old.id);
+      expect(all.last.remoteUserId, '42');
+      expect(all.last.isPrimary, isFalse);
+      // Both sessions are in the vault; the old one is unchanged.
+      expect(rig.sessions.accountIds, {old.id, all.last.id});
       expect((await rig.sessions.load(old.id))!.cookies['sessionid'], 'OLD');
+    });
+
+    testWidgets('a fourth account is refused and nothing is stored', (
+      t,
+    ) async {
+      final rig = OnbRig();
+      for (final n in ['1', '2', '3']) {
+        final a = await rig.accounts.upsert(
+          LoginAccount(
+            id: LoginAccount.unsavedId,
+            platform: PlatformId.instagram,
+            remoteUserId: n,
+            username: 'user$n',
+            status: AccountStatus.active,
+            connectedAt: DateTime.utc(2026, 11),
+          ),
+        );
+        await rig.sessions.save(
+          a.id,
+          SessionBlob(
+            cookies: {'sessionid': 'S$n', 'ds_user_id': n},
+            userAgent: 'UA',
+            capturedAt: DateTime.utc(2026, 11),
+          ),
+        );
+      }
+      final before = {...rig.sessions.accountIds};
+      rig.platform.verifySessionResults.addOk(OnbRig.user('nour', '42'));
+      await rig.pump(t, initial: Routes.loginPath);
+      await _login(t, rig);
+      await t.pumpAndSettle();
+      expect(
+        rig.container.read(loginControllerProvider).error,
+        LoginError.tooManyLogins,
+      );
+      expect(await rig.accounts.list(), hasLength(3));
+      expect(rig.sessions.accountIds, before);
     });
 
     testWidgets('lease lost during verify: nothing stored, staging cleared', (
@@ -202,7 +239,7 @@ void main() {
       gate.complete();
       await t.pumpAndSettle();
       expect(rig.sessions.accountIds, isEmpty);
-      expect(await rig.accounts.getActive(), isNull);
+      expect(await rig.accounts.getPrimary(), isNull);
       expect((await rig.settings.get()).onboardingDone, isFalse);
       expect(
         rig.container.read(loginControllerProvider).error,
@@ -225,7 +262,7 @@ void main() {
       gate.complete();
       await t.pumpAndSettle();
       expect(rig.sessions.accountIds, isEmpty);
-      expect(await rig.accounts.getActive(), isNull);
+      expect(await rig.accounts.getPrimary(), isNull);
       expect(rig.lease.calls.where((c) => c == 'release:login'), isNotEmpty);
     });
   });

@@ -290,7 +290,7 @@ void main() {
         );
         backend.data['storize.session.${account.id}'] = '%%%';
         expect(await wired.load(account.id), isNull);
-        final after = (await accounts.getActive())!;
+        final after = (await accounts.getPrimary())!;
         expect(after.status, AccountStatus.loggedOut);
         expect(after.statusReason, SessionUnreadableReason.corruptJson);
       });

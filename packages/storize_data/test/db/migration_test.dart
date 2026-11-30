@@ -208,6 +208,58 @@ void main() {
     expect((await db.select(db.mediaFiles).get()).single.contentHash, isNull);
   });
 
+  test('v7 to v8: the single login becomes primary, state stays', () async {
+    final schema = await verifier.schemaAt(7);
+    schema.rawDatabase.execute(
+      'INSERT INTO login_account (id, platform, remote_user_id, username, '
+      'status, connected_at) VALUES (4, '
+      "'INSTAGRAM', 'rid-1', 'fake_login', 'ACTIVE', 1000)",
+    );
+    schema.rawDatabase.execute(
+      'INSERT INTO governor_lease (login_account_id, holder, expires_at, '
+      'tokens, last_refill_at, backoff_multiplier, backoff_until) '
+      "VALUES (4, 'h', 0, 2.5, 1000, 2, 5000)",
+    );
+    final db = StorizeDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 8);
+
+    final repo = DriftAccountRepo(db);
+    final primary = (await repo.getPrimary())!;
+    expect(primary.id, 4);
+    expect(primary.isPrimary, isTrue);
+    expect((await repo.list()).single.id, 4);
+    // The governor state is keyed by the same ID: still there.
+    final lease = await DriftGovernorLeaseRepo(db, const SystemClock()).read(4);
+    expect(lease!.bucket.tokens, 2.5);
+    expect(lease.bucket.backoffMultiplier, 2);
+  });
+
+  test('v7 to v8 with several rows flags only the newest one', () async {
+    final schema = await verifier.schemaAt(7);
+    for (final (id, at) in [(1, 1000), (2, 3000), (3, 2000)]) {
+      schema.rawDatabase.execute(
+        'INSERT INTO login_account (id, platform, remote_user_id, username, '
+        "status, connected_at) VALUES ($id, 'INSTAGRAM', 'rid-$id', 'u$id', "
+        "'ACTIVE', $at)",
+      );
+    }
+    final db = StorizeDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 8);
+    final rows = await DriftAccountRepo(db).list();
+    expect([for (final r in rows) r.id], [2, 1, 3]);
+    expect([for (final r in rows) r.isPrimary], [true, false, false]);
+  });
+
+  test('v7 to v8 with no login adds the column and flags nothing', () async {
+    final schema = await verifier.schemaAt(7);
+    final db = StorizeDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 8);
+    expect(await DriftAccountRepo(db).getPrimary(), isNull);
+  });
+
   test('a fresh install is v7 and has the new columns', () async {
     final db = StorizeDatabase.forTesting(await verifier.startAt(7));
     addTearDown(db.close);
