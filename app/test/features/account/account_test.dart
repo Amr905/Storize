@@ -148,7 +148,7 @@ void main() {
 
         expect(rig.sessions.accountIds, isEmpty);
         expect(rig.scheduler.cancelAllCalls, 1);
-        final stored = await rig.accounts.getActive();
+        final stored = await rig.accounts.getPrimary();
         expect(stored?.status, AccountStatus.loggedOut);
         expect(await rig.targets.getById(target.id), isNotNull);
         expect(await rig.content.getById(storyId), isNotNull);

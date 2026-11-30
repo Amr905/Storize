@@ -77,6 +77,7 @@ void main() {
         'connected_at': 'INTEGER',
         'last_success_at': 'INTEGER',
         'user_agent': 'TEXT',
+        'is_primary': 'INTEGER',
       },
       'target': {
         'id': 'INTEGER',

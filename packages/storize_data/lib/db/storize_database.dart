@@ -106,7 +106,7 @@ class StorizeDatabase extends _$StorizeDatabase {
   static const String databaseName = 'storize';
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -168,6 +168,19 @@ class StorizeDatabase extends _$StorizeDatabase {
       final f = schema.mediaFile;
       await m.addColumn(f, f.contentHash);
       await m.createIndex(schema.idxMediaFileContentHash);
+    },
+    from7To8: (m, schema) async {
+      // v8 (T-071, FR-88): several logins, one primary. The login that was
+      // "active" (the newest connection) becomes the primary one. Its
+      // governor state, session and discovery are keyed by its unchanged ID,
+      // so nothing else moves.
+      final a = schema.loginAccount;
+      await m.addColumn(a, a.isPrimary);
+      await m.database.customStatement(
+        'UPDATE login_account SET is_primary = 1 WHERE id = ('
+        ' SELECT id FROM login_account'
+        ' ORDER BY connected_at DESC, id DESC LIMIT 1)',
+      );
     },
   );
 

@@ -19,13 +19,27 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
   settings: c.settings,
   clock: c.clock,
   enqueuer: c.parts.enqueuer,
-  history: c.backfillHistory.runDue,
+  history: ({policy, deadline}) => _scoped(
+    c,
+    () => c.backfillHistory.runDue(policy: policy, deadline: deadline),
+  ),
   historyProbe: c.backfillHistory.hasRunning,
-  highlights: c.syncHighlights.runDue,
-  resolvePending: c.resolvePendingTargets.run,
+  highlights: ({targetId, policy, deadline}) => _scoped(
+    c,
+    () => c.syncHighlights.runDue(
+      targetId: targetId,
+      policy: policy,
+      deadline: deadline,
+    ),
+  ),
+  resolvePending: ({deadline}) =>
+      _scoped(c, () => c.resolvePendingTargets.run(deadline: deadline)),
   dailySummary: _dailySummaryFor(c),
   expiry: c.expiryWatch?.run,
-  profilePass: c.profileHistoryPass.run,
+  profilePass: ({deadline, targetId}) => _scoped(
+    c,
+    () => c.profileHistoryPass.run(deadline: deadline, targetId: targetId),
+  ),
   move: c.moveLibrary?.run,
   moveNotifier: c.parts.moveNotifier,
   moveScheduler: c.parts.moveScheduler,
@@ -35,9 +49,13 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
     _ => null,
   },
   carryOverBudgetDelay: () async {
-    final account = await c.accounts.getActive();
-    if (account == null) return TaskRouter.carryOverFloor;
-    return c.governor.timeUntilAffordable(account.id);
+    // The carry-over run can start as soon as ANY usable login can afford it.
+    Duration? soonest;
+    for (final account in await c.accounts.listUsable()) {
+      final wait = await c.governor.timeUntilAffordable(account.id);
+      if (soonest == null || wait < soonest) soonest = wait;
+    }
+    return soonest ?? TaskRouter.carryOverFloor;
   },
   dueStories: c.runCheck.dueStoryCount,
   log: c.log,
@@ -56,6 +74,16 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
         .length;
   },
 );
+
+/// Runs [body] on the login the selector picks now (FR-88: most tokens), so
+/// the whole task uses one login's session and budget. Without a usable
+/// login [body] runs unbound and the use case reports the missing session.
+Future<T> _scoped<T>(AppComposition c, Future<T> Function() body) async {
+  final login = await c.logins.pick();
+  if (login == null) return body();
+  c.logins.markUsed(login.id);
+  return LoginScope.run(login.id, body);
+}
 
 /// The FR-78 daily summary task of [c], or null when the scheduler cannot
 /// register the daily run (only the WorkManager scheduler can).

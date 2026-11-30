@@ -21,9 +21,6 @@ enum LoginPhase {
   /// Cookies found; checking the session (IG-4).
   connecting,
 
-  /// A different account logged in; waiting for the user's answer.
-  confirmSwitch,
-
   /// Done.
   connected,
 
@@ -45,8 +42,9 @@ enum LoginError {
   /// The session could not be used.
   unusable,
 
-  /// The user declined to switch to a different account.
-  wrongAccount,
+  /// A different account logged in, but the app already keeps the most
+  /// logins it may (FR-88).
+  tooManyLogins,
 
   /// Another part of the app uses the WebView, or the lease was lost.
   busy,
@@ -64,7 +62,6 @@ class LoginState {
     this.progress = 0,
     this.error,
     this.username,
-    this.previousUsername,
     this.detail,
   });
 
@@ -84,9 +81,6 @@ class LoginState {
   /// The connected (or candidate) account's username.
   final String? username;
 
-  /// The account that is stored now, during a switch confirmation.
-  final String? previousUsername;
-
   /// Whether the page is still loading.
   bool get loading => phase == LoginPhase.ready && progress < 100;
 
@@ -96,13 +90,11 @@ class LoginState {
     int? progress,
     LoginError? error,
     String? username,
-    String? previousUsername,
   }) => LoginState(
     phase: phase ?? this.phase,
     progress: progress ?? this.progress,
     error: error,
     username: username ?? this.username,
-    previousUsername: previousUsername ?? this.previousUsername,
   );
 }
 
@@ -112,7 +104,6 @@ class LoginController extends Notifier<LoginState>
     implements LoginWebViewEvents {
   LoginWebViewController? _web;
   StreamSubscription<void>? _lostSub;
-  Completer<bool>? _switchAnswer;
   bool _leaseHeld = false;
   bool _checking = false;
   bool _disposed = false;
@@ -160,7 +151,6 @@ class LoginController extends Notifier<LoginState>
     _generation++;
     unawaited(_lostSub?.cancel());
     _lostSub = null;
-    _answerSwitch(false);
     if (_leaseHeld) {
       _leaseHeld = false;
       unawaited(_lease.release(LoginLease.owner));
@@ -199,7 +189,6 @@ class LoginController extends Notifier<LoginState>
   void _onLeaseLost() {
     _leaseHeld = false;
     _generation++;
-    _answerSwitch(false);
     unawaited(_wipeStaging());
     unawaited(_web?.clearData());
     state = const LoginState(phase: LoginPhase.error, error: LoginError.busy);
@@ -208,7 +197,6 @@ class LoginController extends Notifier<LoginState>
   /// Back during login: stops everything and wipes the WebView.
   Future<void> cancel() async {
     _generation++;
-    _answerSwitch(false);
     await _wipeStaging();
     await _safeClear();
     state = const LoginState(
@@ -233,14 +221,6 @@ class LoginController extends Notifier<LoginState>
     }
     await start();
     await _web?.reload();
-  }
-
-  /// The user's answer to "Switch to @new?".
-  void answerSwitch({required bool confirm}) => _answerSwitch(confirm);
-
-  void _answerSwitch(bool value) {
-    final c = _switchAnswer;
-    if (c != null && !c.isCompleted) c.complete(value);
   }
 
   // LoginWebViewEvents.
@@ -360,47 +340,37 @@ class LoginController extends Notifier<LoginState>
       return;
     }
     final accounts = _accounts;
-    final active = await accounts.getActive();
-    if (active != null && active.remoteUserId != user.remoteUserId) {
-      state = LoginState(
-        phase: LoginPhase.confirmSwitch,
-        username: user.username,
-        previousUsername: active.username,
-      );
-      final answer = _switchAnswer = Completer<bool>();
-      final confirmed = await answer.future;
-      _switchAnswer = null;
-      if (gen != _generation) {
-        await _wipeStaging();
-        return;
-      }
-      if (!confirmed) {
-        await _wipeStaging();
-        await _safeClear();
-        state = LoginState(
-          phase: LoginPhase.error,
-          error: LoginError.wrongAccount,
-          username: user.username,
-          previousUsername: active.username,
-        );
-        return;
-      }
-    }
+    // FR-88: a login of a known account refreshes its row; a new account is
+    // added (up to three). The other logins and their vault entries stay.
+    final known = (await accounts.list())
+        .where((a) => a.remoteUserId == user.remoteUserId)
+        .firstOrNull;
     final now = _clock.now().toUtc();
-    final stored = await accounts.upsert(
-      LoginAccount(
-        id: active?.remoteUserId == user.remoteUserId
-            ? active!.id
-            : LoginAccount.unsavedId,
-        platform: PlatformId.instagram,
-        remoteUserId: user.remoteUserId,
-        username: user.username,
-        status: AccountStatus.active,
-        connectedAt: now,
-        lastSuccessAt: now,
-        userAgent: blob.userAgent,
-      ),
-    );
+    final LoginAccount stored;
+    try {
+      stored = await accounts.upsert(
+        LoginAccount(
+          id: known?.id ?? LoginAccount.unsavedId,
+          platform: PlatformId.instagram,
+          remoteUserId: user.remoteUserId,
+          username: user.username,
+          status: AccountStatus.active,
+          connectedAt: now,
+          lastSuccessAt: now,
+          userAgent: blob.userAgent,
+        ),
+      );
+    } on TooManyLoginsException {
+      await _wipeStaging();
+      await _safeClear();
+      if (gen == _generation) {
+        state = const LoginState(
+          phase: LoginPhase.error,
+          error: LoginError.tooManyLogins,
+        );
+      }
+      return;
+    }
     await sessions.save(stored.id, blob);
     await _wipeStaging();
     // `onboardingDone` is written when the user leaves S-03 (QA T-026 #1), so

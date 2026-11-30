@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:storize_domain/src/entities/target.dart';
 import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
+import 'package:storize_domain/src/ports/login_selector.dart';
 import 'package:storize_domain/src/repos/account_repo.dart';
 import 'package:storize_domain/src/repos/content_repo.dart';
 import 'package:storize_domain/src/repos/settings_repo.dart';
@@ -325,8 +326,9 @@ final class BackfillHistory {
         target.status != TargetStatus.active) {
       return const BackfillStepResult(BackfillOutcome.skipped);
     }
-    final account = await _accounts.getActive();
-    if (account == null || account.status != AccountStatus.active) {
+    // The login the platform will use for this task (FR-88).
+    final account = await LoginScope.resolve(_accounts);
+    if (account == null) {
       return const BackfillStepResult(BackfillOutcome.sessionInactive);
     }
     final effective =

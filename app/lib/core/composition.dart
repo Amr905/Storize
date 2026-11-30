@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:storize_app/background/move_notifier.dart';
 import 'package:storize_app/core/composition_platform.dart';
 import 'package:storize_app/core/discovery_refresher.dart';
+import 'package:storize_app/core/governor_login_budgets.dart';
 import 'package:storize_app/core/governor_spare_budget.dart';
 import 'package:storize_app/features/backup/backup_file_gateway.dart';
 import 'package:storize_app/features/library/library_services.dart';
@@ -270,6 +271,7 @@ final class AppComposition {
     required this.targets,
     required this.content,
     required this.accounts,
+    required this.logins,
     required this.activity,
     required this.checkRuns,
     required this.leases,
@@ -423,6 +425,15 @@ final class AppComposition {
             },
           );
 
+    // Which login makes the next batch of checks (FR-88): most tokens, soft
+    // affinity, least recently used. Background runs only: what the user
+    // starts (Check now) goes to the primary login first.
+    final logins = BudgetLoginSelector(
+      accounts: accounts,
+      budgets: GovernorLoginBudgets(governor),
+      clock: clock,
+    );
+
     final deleteContent = DeleteContent(
       content: content,
       gallery: parts.gallery,
@@ -499,6 +510,7 @@ final class AppComposition {
       targets: targets,
       content: content,
       accounts: accounts,
+      logins: logins,
       activity: activity,
       checkRuns: checkRuns,
       leases: leases,
@@ -549,6 +561,7 @@ final class AppComposition {
         settings: parts.settings,
         clock: clock,
         storyActivity: content,
+        logins: background ? logins : null,
       ),
       backfillHistory: backfillHistory,
       resolvePendingTargets: ResolvePendingTargets(
@@ -689,6 +702,9 @@ final class AppComposition {
 
   /// Accounts.
   final AccountRepo accounts;
+
+  /// Chooses the login of each background batch (FR-88).
+  final LoginSelector logins;
 
   /// Activity.
   final ActivityRepo activity;

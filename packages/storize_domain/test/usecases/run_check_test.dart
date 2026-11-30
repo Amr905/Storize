@@ -221,7 +221,7 @@ void main() {
       final r = await h.go(CheckScope.posts);
       expect(r.result, CheckResult.failed);
       expect(h.platform.callsTo('fetchNewPosts'), hasLength(1));
-      final acc = (await h.accounts.getActive())!;
+      final acc = (await h.accounts.getPrimary())!;
       expect(acc.status, AccountStatus.needsRelogin);
       expect(acc.statusReason, 'challenge');
       expect(await h.eventsOf(ActivityType.sessionProblem), hasLength(1));
@@ -231,7 +231,7 @@ void main() {
       await h.add('1');
       h.platform.fetchNewPostsResults.addFailure(const AccountRestricted());
       await h.go(CheckScope.posts);
-      expect((await h.accounts.getActive())!.status, AccountStatus.restricted);
+      expect((await h.accounts.getPrimary())!.status, AccountStatus.restricted);
     });
   });
 

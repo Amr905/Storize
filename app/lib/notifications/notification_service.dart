@@ -45,6 +45,12 @@ abstract final class NotificationIds {
   /// Login alert.
   static const int login = 3;
 
+  /// First id of the per-login alerts (FR-88), one per login account.
+  static const int loginBase = 0x20000000;
+
+  /// The id of the alert of login [accountId].
+  static int loginFor(int accountId) => loginBase + (accountId & 0xffff);
+
   /// Storage alert.
   static const int storage = 4;
 
@@ -94,7 +100,7 @@ String? locationForPayload(String payload) {
 /// Every public method is guarded: a failure is logged by type only and never
 /// thrown, so a notification cannot break a check or a download. Usernames
 /// appear in the notification text only, never in the log.
-final class NotificationService implements TaskNotifier {
+final class NotificationService implements LoginAlertNotifier {
   /// Creates the service.
   NotificationService({
     required this._port,
@@ -364,6 +370,32 @@ final class NotificationService implements TaskNotifier {
           id: NotificationIds.login,
           channelId: NotificationChannels.loginProblems,
           title: _strings.ntfLoginNeeded,
+          payload: 'storize://account',
+        ),
+      );
+    } on Object catch (error) {
+      _logFailure('login', error);
+    }
+  }
+
+  @override
+  Future<void> loginLost({
+    required int accountId,
+    required String username,
+    required AccountStatus status,
+  }) async {
+    try {
+      if (status != AccountStatus.needsRelogin &&
+          status != AccountStatus.restricted) {
+        return;
+      }
+      if (!(await _settings.get()).notifyLogin) return;
+      if (!await _port.areEnabled()) return;
+      await _port.show(
+        NotificationRequest(
+          id: NotificationIds.loginFor(accountId),
+          channelId: NotificationChannels.loginProblems,
+          title: _strings.ntfLoginNeededFor(username),
           payload: 'storize://account',
         ),
       );

@@ -36,7 +36,7 @@ void runAccountRepoContract(RepoHarness Function() create) {
   tearDown(() => h.dispose());
 
   test('no account yet: getActive and watchActive give null', () async {
-    expect(await repo.getActive(), isNull);
+    expect(await repo.getPrimary(), isNull);
     final w = Watch(repo.watchActive());
     addTearDown(w.cancel);
     await w.until((a) => a == null);
@@ -52,7 +52,7 @@ void runAccountRepoContract(RepoHarness Function() create) {
       ),
     );
     expect(stored.id, isNot(LoginAccount.unsavedId));
-    expect(await repo.getActive(), stored);
+    expect(await repo.getPrimary(), stored);
     expect(stored.userAgent, 'UA');
     expect(stored.lastSuccessAt, at(4));
   });
@@ -70,24 +70,89 @@ void runAccountRepoContract(RepoHarness Function() create) {
       expect(second.username, 'renamed');
       expect(second.userAgent, isNull);
       expect(second.lastSuccessAt, isNull);
-      expect(await repo.getActive(), second);
+      expect(await repo.getPrimary(), second);
     },
   );
 
+  test('the first login is primary; later ones are not', () async {
+    final a = await repo.upsert(anAccount(remoteUserId: 'a'));
+    final b = await repo.upsert(anAccount(remoteUserId: 'b'));
+    expect(a.isPrimary, isTrue);
+    expect(b.isPrimary, isFalse);
+    expect((await repo.getPrimary())!.id, a.id);
+    // Updating the primary again never demotes it.
+    final again = await repo.upsert(anAccount(remoteUserId: 'a'));
+    expect(again.isPrimary, isTrue);
+    expect([for (final x in await repo.list()) x.id], [a.id, b.id]);
+  });
+
   test(
-    'the active account is the latest connectedAt, ties by higher id',
+    'at most three logins; a re-login of an existing one still works',
     () async {
-      await repo.upsert(anAccount(remoteUserId: 'a', connectedAt: at(5)));
-      final newest = await repo.upsert(
-        anAccount(remoteUserId: 'b', connectedAt: at(8)),
+      for (final r in ['a', 'b', 'c']) {
+        await repo.upsert(anAccount(remoteUserId: r));
+      }
+      await expectLater(
+        repo.upsert(anAccount(remoteUserId: 'd')),
+        throwsA(isA<TooManyLoginsException>()),
       );
-      expect((await repo.getActive())!.id, newest.id);
-      final tie = await repo.upsert(
-        anAccount(remoteUserId: 'c', connectedAt: at(8)),
+      expect(await repo.list(), hasLength(3));
+      final again = await repo.upsert(
+        anAccount(remoteUserId: 'b', username: 'x'),
       );
-      expect((await repo.getActive())!.id, tie.id);
+      expect(again.username, 'x');
+      expect(await repo.list(), hasLength(3));
     },
   );
+
+  test('setPrimary moves the flag; an unknown id is a StateError', () async {
+    await repo.upsert(anAccount(remoteUserId: 'a'));
+    final b = await repo.upsert(anAccount(remoteUserId: 'b'));
+    await repo.setPrimary(b.id);
+    expect((await repo.getPrimary())!.id, b.id);
+    final all = await repo.list();
+    expect([for (final x in all) x.isPrimary], [true, false]);
+    expect(all.first.id, b.id);
+    await expectLater(repo.setPrimary(99), throwsA(isA<StateError>()));
+  });
+
+  test('listUsable has only active logins, primary first', () async {
+    final a = await repo.upsert(anAccount(remoteUserId: 'a'));
+    final b = await repo.upsert(anAccount(remoteUserId: 'b'));
+    final c = await repo.upsert(anAccount(remoteUserId: 'c'));
+    await repo.setStatus(b.id, AccountStatus.needsRelogin);
+    await repo.setPrimary(c.id);
+    expect([for (final x in await repo.listUsable()) x.id], [c.id, a.id]);
+    // getPrimary does not look at the status.
+    await repo.setStatus(c.id, AccountStatus.loggedOut);
+    expect((await repo.getPrimary())!.id, c.id);
+    expect([for (final x in await repo.listUsable()) x.id], [a.id]);
+  });
+
+  test('remove of the primary promotes the next usable login', () async {
+    final a = await repo.upsert(anAccount(remoteUserId: 'a'));
+    final b = await repo.upsert(anAccount(remoteUserId: 'b'));
+    final c = await repo.upsert(anAccount(remoteUserId: 'c'));
+    await repo.setStatus(b.id, AccountStatus.loggedOut);
+    await repo.remove(a.id);
+    expect((await repo.getPrimary())!.id, c.id);
+    expect(await repo.getById(a.id), isNull);
+    await repo.remove(c.id);
+    expect((await repo.getPrimary())!.id, b.id);
+    await repo.remove(99); // unknown: no error
+    expect(await repo.list(), hasLength(1));
+  });
+
+  test('watchAll emits the list after each change', () async {
+    final w = Watch(repo.watchAll());
+    addTearDown(w.cancel);
+    await w.until((l) => l.isEmpty);
+    await repo.upsert(anAccount(remoteUserId: 'a'));
+    await w.until((l) => l.length == 1);
+    final b = await repo.upsert(anAccount(remoteUserId: 'b'));
+    await repo.setPrimary(b.id);
+    await w.until((l) => l.length == 2 && l.first.id == b.id);
+  });
 
   test('setStatus updates status and reason; null reason clears; null '
       'lastSuccessAt keeps the stored value', () async {
@@ -97,7 +162,7 @@ void runAccountRepoContract(RepoHarness Function() create) {
       AccountStatus.needsRelogin,
       reason: 'expired',
     );
-    var read = (await repo.getActive())!;
+    var read = (await repo.getPrimary())!;
     expect(read.status, AccountStatus.needsRelogin);
     expect(read.statusReason, 'expired');
     expect(read.lastSuccessAt, at(1));
@@ -107,7 +172,7 @@ void runAccountRepoContract(RepoHarness Function() create) {
       AccountStatus.active,
       lastSuccessAt: at(7),
     );
-    read = (await repo.getActive())!;
+    read = (await repo.getPrimary())!;
     expect(read.status, AccountStatus.active);
     expect(read.statusReason, isNull);
     expect(read.lastSuccessAt, at(7));

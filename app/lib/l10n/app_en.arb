@@ -980,19 +980,6 @@
   "@onbErrUnusableBody": {
     "description": "S-02 error body."
   },
-  "onbErrWrongAccountTitle": "Account not switched",
-  "@onbErrWrongAccountTitle": {
-    "description": "S-02 error title."
-  },
-  "onbErrWrongAccountBody": "Checks keep using @{username}.",
-  "@onbErrWrongAccountBody": {
-    "description": "S-02 error body.",
-    "placeholders": {
-      "username": {
-        "type": "String"
-      }
-    }
-  },
   "onbErrBusyTitle": "Login isn't available right now",
   "@onbErrBusyTitle": {
     "description": "S-02 error title."
@@ -1008,27 +995,6 @@
   "onbErrCancelledBody": "No account was connected.",
   "@onbErrCancelledBody": {
     "description": "S-02 error body."
-  },
-  "onbSwitchTitle": "Switch to @{username}?",
-  "@onbSwitchTitle": {
-    "description": "S-02 switch dialog title.",
-    "placeholders": {
-      "username": {
-        "type": "String"
-      }
-    }
-  },
-  "onbSwitchBody": "Checks will use this account from now on.",
-  "@onbSwitchBody": {
-    "description": "S-02 switch dialog body."
-  },
-  "onbSwitchConfirm": "Switch",
-  "@onbSwitchConfirm": {
-    "description": "S-02 switch dialog confirm."
-  },
-  "onbSwitchKeep": "Keep current",
-  "@onbSwitchKeep": {
-    "description": "S-02 switch dialog cancel."
   },
   "onbSetupEyebrow": "STEP 3 OF 3 · SETUP",
   "@onbSetupEyebrow": {
@@ -2494,5 +2460,65 @@
   "bkpRestoreDone": "{added, plural, =0{No accounts added} =1{1 account added} other{{added} accounts added}}. {present} already tracked.",
   "@bkpRestoreDone": {"description": "Snackbar after a restore.", "placeholders": {"added": {"type": "int"}, "present": {"type": "int"}}},
   "bkpRestoreDoneSettings": "Settings replaced.",
-  "@bkpRestoreDoneSettings": {"description": "Snackbar part appended when settings were replaced."}
+  "@bkpRestoreDoneSettings": {"description": "Snackbar part appended when settings were replaced."},
+  "onbErrTooManyLoginsTitle": "Login limit reached",
+  "@onbErrTooManyLoginsTitle": {"description": "S-02 error title: a new account logged in but three logins are already connected."},
+  "onbErrTooManyLoginsBody": "Storize keeps up to 3 Instagram logins. Log one out under Settings > Instagram logins, then add this one.",
+  "@onbErrTooManyLoginsBody": {"description": "S-02 error body for the login limit."},
+  "ntfLoginNeededFor": "Instagram login @{username} needs attention",
+  "@ntfLoginNeededFor": {"description": "High-priority alert that names the login that lost its session (FR-88). The username is the user's own account.", "placeholders": {"username": {"type": "String"}}},
+  "lgnSettingsTitle": "Instagram logins",
+  "@lgnSettingsTitle": {"description": "Settings row and screen title for the list of Instagram logins (FR-88)."},
+  "lgnSettingsSubtitle": "{count, plural, =1{1 login} other{{count} logins}}",
+  "@lgnSettingsSubtitle": {"description": "Settings row subtitle: how many logins are connected.", "placeholders": {"count": {"type": "int"}}},
+  "lgnIntro": "Checks are spread across your logins, each with its own request budget. If one is paused or logged out, the others keep going. The primary login is used when you act yourself, for example Check now or adding an account.",
+  "@lgnIntro": {"description": "Intro text on the logins screen."},
+  "lgnEmpty": "No Instagram login is connected.",
+  "@lgnEmpty": {"description": "Logins screen when none is connected."},
+  "lgnPrimaryBadge": "Primary",
+  "@lgnPrimaryBadge": {"description": "Badge on the primary login."},
+  "lgnStatusOk": "OK",
+  "@lgnStatusOk": {"description": "Status chip of a working login."},
+  "lgnStatusPaused": "Paused until {time}",
+  "@lgnStatusPaused": {"description": "Status chip of a login that Instagram rate limited. The time is a clock time.", "placeholders": {"time": {"type": "String"}}},
+  "lgnStatusLoggedOut": "Logged out",
+  "@lgnStatusLoggedOut": {"description": "Status chip of a login that is logged out or whose session expired."},
+  "lgnStatusCheckpoint": "Checkpoint",
+  "@lgnStatusCheckpoint": {"description": "Status chip of a login that Instagram restricted or asked to verify."},
+  "lgnRequests": "{used} of {total} requests used",
+  "@lgnRequests": {"description": "How much of the login's request budget is in use right now.", "placeholders": {"used": {"type": "int"}, "total": {"type": "int"}}},
+  "lgnAdd": "Add another login",
+  "@lgnAdd": {"description": "Button that opens the Instagram login to add one more account."},
+  "lgnAddLimit": "You can connect up to 3 logins. Log one out to add another.",
+  "@lgnAddLimit": {"description": "Shown instead of the add button when 3 logins are connected."},
+  "lgnMakePrimary": "Make primary",
+  "@lgnMakePrimary": {"description": "Action: use this login for what you do yourself."},
+  "lgnLogInAgain": "Log in again",
+  "@lgnLogInAgain": {"description": "Action on a login that needs a new session."},
+  "lgnLogOut": "Log out",
+  "@lgnLogOut": {"description": "Action: log this login out."},
+  "lgnRemove": "Remove",
+  "@lgnRemove": {"description": "Action: remove a logged-out login from the list to free a slot."},
+  "lgnLogOutTitle": "Log out @{username}?",
+  "@lgnLogOutTitle": {"description": "Dialog title.", "placeholders": {"username": {"type": "String"}}},
+  "lgnLogOutBody": "Only this login is logged out. Your other logins, tracked accounts and saved items stay.",
+  "@lgnLogOutBody": {"description": "Dialog body for logging out one login."},
+  "lgnLogOutConfirm": "Log out",
+  "@lgnLogOutConfirm": {"description": "Dialog confirm."},
+  "lgnRemoveTitle": "Remove @{username}?",
+  "@lgnRemoveTitle": {"description": "Dialog title.", "placeholders": {"username": {"type": "String"}}},
+  "lgnRemoveBody": "The login leaves the list. Tracked accounts and saved items stay.",
+  "@lgnRemoveBody": {"description": "Dialog body for removing a logged-out login."},
+  "hltLoginsTitle": "Instagram logins",
+  "@hltLoginsTitle": {"description": "Health section title: one row per login (FR-88)."},
+  "hltLoginBudget": "About {count} of {max} requests left",
+  "@hltLoginBudget": {"description": "Health row: the login's own request budget right now.", "placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "hltLoginLastSuccess": "Last success: {ago}",
+  "@hltLoginLastSuccess": {"description": "Health row: when a request of this login last worked. The value is a relative time.", "placeholders": {"ago": {"type": "String"}}},
+  "hltLoginPausedUntil": "Paused until {time}",
+  "@hltLoginPausedUntil": {"description": "Health row: the login's pause from Instagram.", "placeholders": {"time": {"type": "String"}}},
+  "hltLoginNeedsAttention": "Needs a new login",
+  "@hltLoginNeedsAttention": {"description": "Health row reason: the session ended."},
+  "hltLoginCheckpoint": "Instagram asked to verify this login",
+  "@hltLoginCheckpoint": {"description": "Health row reason: checkpoint or restriction."}
 }

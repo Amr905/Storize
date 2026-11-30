@@ -1484,18 +1484,6 @@ abstract class AppLocalizations {
   /// S-02 error title.
   ///
   /// In en, this message translates to:
-  /// **'Account not switched'**
-  String get onbErrWrongAccountTitle;
-
-  /// S-02 error body.
-  ///
-  /// In en, this message translates to:
-  /// **'Checks keep using @{username}.'**
-  String onbErrWrongAccountBody(String username);
-
-  /// S-02 error title.
-  ///
-  /// In en, this message translates to:
   /// **'Login isn\'t available right now'**
   String get onbErrBusyTitle;
 
@@ -1516,30 +1504,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No account was connected.'**
   String get onbErrCancelledBody;
-
-  /// S-02 switch dialog title.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch to @{username}?'**
-  String onbSwitchTitle(String username);
-
-  /// S-02 switch dialog body.
-  ///
-  /// In en, this message translates to:
-  /// **'Checks will use this account from now on.'**
-  String get onbSwitchBody;
-
-  /// S-02 switch dialog confirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Switch'**
-  String get onbSwitchConfirm;
-
-  /// S-02 switch dialog cancel.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep current'**
-  String get onbSwitchKeep;
 
   /// S-03 eyebrow.
   ///
@@ -4923,6 +4887,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings replaced.'**
   String get bkpRestoreDoneSettings;
+
+  /// S-02 error title: a new account logged in but three logins are already connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Login limit reached'**
+  String get onbErrTooManyLoginsTitle;
+
+  /// S-02 error body for the login limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Storize keeps up to 3 Instagram logins. Log one out under Settings > Instagram logins, then add this one.'**
+  String get onbErrTooManyLoginsBody;
+
+  /// High-priority alert that names the login that lost its session (FR-88). The username is the user's own account.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram login @{username} needs attention'**
+  String ntfLoginNeededFor(String username);
+
+  /// Settings row and screen title for the list of Instagram logins (FR-88).
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram logins'**
+  String get lgnSettingsTitle;
+
+  /// Settings row subtitle: how many logins are connected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 login} other{{count} logins}}'**
+  String lgnSettingsSubtitle(int count);
+
+  /// Intro text on the logins screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks are spread across your logins, each with its own request budget. If one is paused or logged out, the others keep going. The primary login is used when you act yourself, for example Check now or adding an account.'**
+  String get lgnIntro;
+
+  /// Logins screen when none is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'No Instagram login is connected.'**
+  String get lgnEmpty;
+
+  /// Badge on the primary login.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get lgnPrimaryBadge;
+
+  /// Status chip of a working login.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get lgnStatusOk;
+
+  /// Status chip of a login that Instagram rate limited. The time is a clock time.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused until {time}'**
+  String lgnStatusPaused(String time);
+
+  /// Status chip of a login that is logged out or whose session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Logged out'**
+  String get lgnStatusLoggedOut;
+
+  /// Status chip of a login that Instagram restricted or asked to verify.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoint'**
+  String get lgnStatusCheckpoint;
+
+  /// How much of the login's request budget is in use right now.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {total} requests used'**
+  String lgnRequests(int used, int total);
+
+  /// Button that opens the Instagram login to add one more account.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another login'**
+  String get lgnAdd;
+
+  /// Shown instead of the add button when 3 logins are connected.
+  ///
+  /// In en, this message translates to:
+  /// **'You can connect up to 3 logins. Log one out to add another.'**
+  String get lgnAddLimit;
+
+  /// Action: use this login for what you do yourself.
+  ///
+  /// In en, this message translates to:
+  /// **'Make primary'**
+  String get lgnMakePrimary;
+
+  /// Action on a login that needs a new session.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in again'**
+  String get lgnLogInAgain;
+
+  /// Action: log this login out.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get lgnLogOut;
+
+  /// Action: remove a logged-out login from the list to free a slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get lgnRemove;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out @{username}?'**
+  String lgnLogOutTitle(String username);
+
+  /// Dialog body for logging out one login.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this login is logged out. Your other logins, tracked accounts and saved items stay.'**
+  String get lgnLogOutBody;
+
+  /// Dialog confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out'**
+  String get lgnLogOutConfirm;
+
+  /// Dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove @{username}?'**
+  String lgnRemoveTitle(String username);
+
+  /// Dialog body for removing a logged-out login.
+  ///
+  /// In en, this message translates to:
+  /// **'The login leaves the list. Tracked accounts and saved items stay.'**
+  String get lgnRemoveBody;
+
+  /// Health section title: one row per login (FR-88).
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram logins'**
+  String get hltLoginsTitle;
+
+  /// Health row: the login's own request budget right now.
+  ///
+  /// In en, this message translates to:
+  /// **'About {count} of {max} requests left'**
+  String hltLoginBudget(int count, int max);
+
+  /// Health row: when a request of this login last worked. The value is a relative time.
+  ///
+  /// In en, this message translates to:
+  /// **'Last success: {ago}'**
+  String hltLoginLastSuccess(String ago);
+
+  /// Health row: the login's pause from Instagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused until {time}'**
+  String hltLoginPausedUntil(String time);
+
+  /// Health row reason: the session ended.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a new login'**
+  String get hltLoginNeedsAttention;
+
+  /// Health row reason: checkpoint or restriction.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram asked to verify this login'**
+  String get hltLoginCheckpoint;
 }
 
 class _AppLocalizationsDelegate

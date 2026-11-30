@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:storize_app/core/providers.dart';
+import 'package:storize_app/features/logins/logins_providers.dart';
 import 'package:storize_domain/storize_domain.dart';
 import 'package:storize_model/storize_model.dart';
 
@@ -30,20 +31,7 @@ class AccountActions {
 
   final Ref _ref;
 
-  /// Marks the login as logged out, removes the saved session, then stops
-  /// every scheduled check. Targets and content stay.
-  ///
-  /// The order is fail-safe (QA T-033): a failure part-way never leaves an
-  /// account that reads `active` with its session gone. If the status write
-  /// fails nothing has changed; if the session clear fails a session lingers
-  /// under a logged-out account, which nothing uses and a new login
-  /// overwrites; if cancelling fails, the remaining checks find no session
-  /// and stop.
-  Future<void> logOut(LoginAccount account) async {
-    await _ref
-        .read(accountRepoProvider)
-        .setStatus(account.id, AccountStatus.loggedOut);
-    await _ref.read(sessionStoreProvider).clear(account.id);
-    await _ref.read(schedulerProvider).cancelAll();
-  }
+  /// Logs the login out: only this one (FR-88). See `LoginActions.logOut`.
+  Future<void> logOut(LoginAccount account) =>
+      _ref.read(loginActionsProvider).logOut(account.id);
 }

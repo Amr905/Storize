@@ -8,6 +8,7 @@ import 'package:storize_domain/src/entities/target.dart';
 import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
 import 'package:storize_domain/src/ports/content_signals.dart';
+import 'package:storize_domain/src/ports/login_selector.dart';
 import 'package:storize_domain/src/repos/account_repo.dart';
 import 'package:storize_domain/src/repos/activity_repo.dart';
 import 'package:storize_domain/src/repos/check_run_repo.dart';
@@ -16,6 +17,29 @@ import 'package:storize_domain/src/repos/settings_repo.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
 import 'package:storize_domain/src/usecases/story_cadence.dart';
 import 'package:storize_model/storize_model.dart';
+
+/// A login that lost its session or was restricted during a check (FR-88).
+///
+/// The username is the user's own account: for the notification text only,
+/// never for logs.
+@immutable
+final class LostLogin {
+  /// Creates the record.
+  const LostLogin({
+    required this.accountId,
+    required this.username,
+    required this.status,
+  });
+
+  /// The login account ID.
+  final int accountId;
+
+  /// The login's username.
+  final String username;
+
+  /// The status it was set to (`needsRelogin` or `restricted`).
+  final AccountStatus status;
+}
 
 /// The outcome of [RunCheck].
 @immutable
@@ -26,6 +50,7 @@ final class CheckRunResult {
     required this.newContentIds,
     this.failedTargets = 0,
     this.retryAfter,
+    this.lostLogins = const [],
   });
 
   /// The finished `check_run` row.
@@ -37,6 +62,10 @@ final class CheckRunResult {
   /// How many targets could not be checked (network, schema or unknown
   /// failures; the run went on with the others).
   final int failedTargets;
+
+  /// Logins that lost their session in this run, in the order it happened.
+  /// The run may have gone on with the others.
+  final List<LostLogin> lostLogins;
 
   /// How long Instagram asked to wait, when the run ended rate limited and
   /// the governor knew.
@@ -67,6 +96,13 @@ final class CheckRunResult {
 /// and not stamped. A manual check and a check of one target ignore the
 /// cadence. When nothing is due the run ends at once: no `check_run` row, no
 /// Instagram call. Posts keep their own schedule.
+///
+/// **Several logins (FR-88).** Each batch of calls runs on the login the
+/// [LoginSelector] picks (most tokens; soft affinity to the login that last
+/// checked the target). When that login is rate limited, logged out or
+/// restricted, the same batch is repeated on another login in the same run,
+/// so no target is lost or checked twice. Only when no other login is left
+/// does the run end as it always did.
 final class RunCheck {
   /// Creates the use case.
   RunCheck({
@@ -80,6 +116,7 @@ final class RunCheck {
     required this._settings,
     required this._clock,
     this._storyActivity,
+    this._logins,
   });
 
   final ContentPlatform _platform;
@@ -92,6 +129,10 @@ final class RunCheck {
   final SettingsRepo _settings;
   final Clock _clock;
   final StoryActivityRepo? _storyActivity;
+
+  /// Chooses the login of each batch (FR-88). Null: the first usable login
+  /// does every call (one login, as before).
+  final LoginSelector? _logins;
 
   /// The most users in one `fetchStories` call (IG-2).
   static const int storyBatchSize = 20;
@@ -186,8 +227,7 @@ final class RunCheck {
   }
 
   Future<bool> _sessionActive() async {
-    final account = await _accounts.getActive();
-    return account != null && account.status == AccountStatus.active;
+    return (await _accounts.listUsable()).isNotEmpty;
   }
 
   /// The result of a run in which nothing was due. It is not stored: a run
@@ -242,6 +282,7 @@ final class RunCheck {
       newContentIds: run.newIds,
       failedTargets: run.failed,
       retryAfter: run.retryAfter,
+      lostLogins: List.unmodifiable(run.lost),
     );
   }
 
@@ -277,12 +318,12 @@ final class RunCheck {
     List<Target>? dueStories,
   ) async {
     // BR-7: no active session, no calls.
-    final account = await _accounts.getActive();
-    if (account == null || account.status != AccountStatus.active) {
+    final usable = await _accounts.listUsable();
+    if (usable.isEmpty) {
       run.end(CheckResult.skippedSession, 'session_not_active');
       return;
     }
-    run.account = account;
+    run.account = usable.first;
 
     final settings = await _settings.get();
     run.policy =
@@ -305,12 +346,18 @@ final class RunCheck {
     } else {
       await _checkPosts(run, due);
     }
-    if (run.success && run.result == null) {
-      await _accounts.setStatus(
-        account.id,
-        AccountStatus.active,
-        lastSuccessAt: _clock.now(),
-      );
+    // Each login that answered in this run stamps its own success.
+    for (final id in run.okLogins) {
+      if (run.sessionLost.contains(id)) continue;
+      try {
+        await _accounts.setStatus(
+          id,
+          AccountStatus.active,
+          lastSuccessAt: _clock.now(),
+        );
+      } on Object catch (_) {
+        // The login was removed while the run was going.
+      }
     }
   }
 
@@ -342,7 +389,10 @@ final class RunCheck {
       () => _platform.fetchStories([
         for (final t in chunk) t.remoteUserId,
       ], policy: run.policy),
+      targets: chunk,
     );
+    // The login that answered this batch (a later refresh may use another).
+    final loginId = run.lastLogin;
     switch (res) {
       case Ok(:final value):
         for (final target in chunk) {
@@ -352,7 +402,7 @@ final class RunCheck {
               target,
               value[target.remoteUserId] ?? const [],
             );
-            await _markStoriesChecked(target.id, ids.length);
+            await _markStoriesChecked(target.id, ids.length, loginId);
             run.checked++;
             run.success = true;
             run.newIds.addAll(ids);
@@ -407,7 +457,11 @@ final class RunCheck {
     return ids;
   }
 
-  Future<void> _markStoriesChecked(int targetId, int newCount) async {
+  Future<void> _markStoriesChecked(
+    int targetId,
+    int newCount,
+    int? loginId,
+  ) async {
     final t = await _targets.getById(targetId);
     if (t == null) return;
     final now = _clock.now();
@@ -418,6 +472,7 @@ final class RunCheck {
         lastSuccessAt: now,
         lastCheckOutcome: _okOutcome(newCount),
         lastCheckCode: null,
+        loginAccountId: loginId ?? t.loginAccountId,
       ),
     );
   }
@@ -434,6 +489,7 @@ final class RunCheck {
           target.postsWatermarkAt,
           policy: run.policy,
         ),
+        targets: [target],
         afterCall: (snapshot) {
           // EC-14: skipped timeline edges mean the response shape changed.
           if (snapshot.skippedMalformed > 0) {
@@ -441,6 +497,7 @@ final class RunCheck {
           }
         },
       );
+      final loginId = run.lastLogin;
       if (run.malformed > 0) {
         final n = run.malformed;
         run.malformed = 0;
@@ -456,7 +513,7 @@ final class RunCheck {
       switch (res) {
         case Ok(:final value):
           await _guard(run, () async {
-            final ids = await _storePosts(target, value);
+            final ids = await _storePosts(target, value, loginId);
             run.checked++;
             run.success = true;
             run.newIds.addAll(ids);
@@ -499,7 +556,11 @@ final class RunCheck {
     }
   }
 
-  Future<List<int>> _storePosts(Target target, List<RemoteContent> all) async {
+  Future<List<int>> _storePosts(
+    Target target,
+    List<RemoteContent> all,
+    int? loginId,
+  ) async {
     final watermark = target.postsWatermarkAt;
     final fresh = [
       for (final c in all)
@@ -536,6 +597,7 @@ final class RunCheck {
           lastSuccessAt: now,
           lastCheckOutcome: _okOutcome(ids.length),
           lastCheckCode: null,
+          loginAccountId: loginId ?? t.loginAccountId,
         ),
       );
     }
@@ -630,24 +692,113 @@ final class RunCheck {
   }
 
   /// Makes one platform call and reads the signals around it.
+  ///
+  /// The call runs on the login the selector picks for [targets]. A failure
+  /// that belongs to the login (rate limit, session, restriction) moves the
+  /// same call to another usable login; the failing one is left out for the
+  /// rest of the run. With no other login the failure is returned as it is.
   Future<Result<T>> _call<T>(
     _Run run,
     Future<Result<T>> Function() call, {
+    List<Target> targets = const [],
     void Function(ContentSignalsSnapshot snapshot)? afterCall,
   }) async {
-    _signals.takeSignals(); // drop anything left from before this call
-    run.calls++;
-    final Result<T> res;
-    try {
-      res = await call();
-    } on Object catch (_) {
-      _signals.takeSignals();
-      return const Err(UnknownFailure(null, 'platform_threw'));
+    while (true) {
+      final login = await _pickLogin(run, targets);
+      if (login == null) {
+        // Nothing usable is left for this run: say what ended it.
+        return Err(
+          run.lastLoginFailure ??
+              const SessionInvalid(SessionReason.loginRequired),
+        );
+      }
+      run
+        ..account = login
+        ..lastLogin = login.id;
+      _signals.takeSignals(); // drop anything left from before this call
+      run.calls++;
+      final Result<T> res;
+      try {
+        res = await LoginScope.run(login.id, call);
+      } on Object catch (_) {
+        _signals.takeSignals();
+        return const Err(UnknownFailure(null, 'platform_threw'));
+      }
+      final snap = _signals.takeSignals();
+      run.pageModeUses += snap.pageModeUses;
+      afterCall?.call(snap);
+      _logins?.markUsed(login.id);
+      final failure = res.failureOrNull;
+      if (failure == null) {
+        run.okLogins.add(login.id);
+        return res;
+      }
+      if (!_isLoginFailure(failure)) return res;
+      run.lastLoginFailure = failure;
+      run.excluded.add(login.id);
+      if (failure is! RateLimited) run.sessionLost.add(login.id);
+      final next = await _pickLogin(run, targets);
+      if (next == null) return res; // the caller ends the run, as before
+      await _loginLost(run, login, failure);
     }
-    final snap = _signals.takeSignals();
-    run.pageModeUses += snap.pageModeUses;
-    afterCall?.call(snap);
-    return res;
+  }
+
+  /// The login for the next call, or null.
+  Future<LoginAccount?> _pickLogin(_Run run, List<Target> targets) async {
+    final selector = _logins;
+    if (selector != null) {
+      return selector.pick(
+        exclude: run.excluded,
+        preferredId: _affinityOf(targets),
+      );
+    }
+    for (final a in await _accounts.listUsable()) {
+      if (!run.excluded.contains(a.id)) return a;
+    }
+    return null;
+  }
+
+  /// The login that last checked most of [targets], if any.
+  static int? _affinityOf(List<Target> targets) {
+    final counts = <int, int>{};
+    for (final t in targets) {
+      final id = t.loginAccountId;
+      if (id != null) counts[id] = (counts[id] ?? 0) + 1;
+    }
+    int? best;
+    for (final e in counts.entries) {
+      if (best == null || e.value > counts[best]!) best = e.key;
+    }
+    return best;
+  }
+
+  static bool _isLoginFailure(Failure failure) =>
+      failure is RateLimited ||
+      failure is SessionInvalid ||
+      failure is AccountRestricted;
+
+  /// Records that [login] cannot go on while the run continues on another.
+  Future<void> _loginLost(_Run run, LoginAccount login, Failure failure) async {
+    switch (failure) {
+      case RateLimited(:final retryAfter):
+        await _event(
+          run,
+          ActivityType.rateLimited,
+          severity: Severity.warn,
+          payload: {'retryAfterSec': ?retryAfter?.inSeconds},
+        );
+      case SessionInvalid(:final reason):
+        await _markSession(
+          run,
+          login,
+          AccountStatus.needsRelogin,
+          reason == SessionReason.challenge ? 'challenge' : 'login_required',
+        );
+      case AccountRestricted():
+        await _markSession(run, login, AccountStatus.restricted, 'restricted');
+      default:
+        break;
+    }
   }
 
   /// Runs one target's work; its failure is counted and never rethrown.
@@ -679,6 +830,7 @@ final class RunCheck {
     final res = await _call(
       run,
       () => _platform.refreshUser(target.remoteUserId, target.username),
+      targets: [target],
     );
     switch (res) {
       case Ok(:final value):
@@ -820,8 +972,39 @@ final class RunCheck {
     final account = run.account;
     if (account != null) {
       await _accounts.setStatus(account.id, status, reason: reason);
+      run.lost.add(
+        LostLogin(
+          accountId: account.id,
+          username: account.username,
+          status: status,
+        ),
+      );
     }
     run.end(CheckResult.failed, 'session_${status.dbValue.toLowerCase()}');
+    await _event(
+      run,
+      ActivityType.sessionProblem,
+      severity: Severity.error,
+      payload: {'reason': reason},
+    );
+  }
+
+  /// A login lost its session while others can go on: store it and tell the
+  /// log, but do not end the run.
+  Future<void> _markSession(
+    _Run run,
+    LoginAccount login,
+    AccountStatus status,
+    String reason,
+  ) async {
+    try {
+      await _accounts.setStatus(login.id, status, reason: reason);
+    } on Object catch (_) {
+      // Removed meanwhile.
+    }
+    run.lost.add(
+      LostLogin(accountId: login.id, username: login.username, status: status),
+    );
     await _event(
       run,
       ActivityType.sessionProblem,
@@ -845,6 +1028,24 @@ final class _Run {
   final int runId;
   final DateTime? deadline;
   LoginAccount? account;
+
+  /// The login of the latest call.
+  int? lastLogin;
+
+  /// Logins that lost their session in this run.
+  final List<LostLogin> lost = [];
+
+  /// Logins left out for the rest of this run (limited or lost).
+  final Set<int> excluded = {};
+
+  /// Logins whose session was lost in this run.
+  final Set<int> sessionLost = {};
+
+  /// Logins that answered at least one call.
+  final Set<int> okLogins = {};
+
+  /// The failure that excluded the latest login.
+  Failure? lastLoginFailure;
   ExtractionPolicy policy = ExtractionPolicy.directOnly;
   CheckResult? result;
   String? errorCode;

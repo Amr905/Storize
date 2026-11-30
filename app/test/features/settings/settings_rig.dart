@@ -185,6 +185,10 @@ Future<GoRouter> pumpSettings(
         builder: (_, _) => const Scaffold(body: Text('S-13 account')),
       ),
       GoRoute(
+        path: Routes.loginsPath,
+        builder: (_, _) => const Scaffold(body: Text('Instagram logins page')),
+      ),
+      GoRoute(
         path: Routes.setupPath,
         builder: (_, _) => const Scaffold(body: Text('S-03 setup')),
       ),

@@ -118,7 +118,7 @@ void main() {
     await _loggedIn(t, rig);
     expect(find.text('Connected as @nour'), findsOneWidget);
     expect(rig.platform.calls.map((c) => c.method), ['verifySession']);
-    final active = (await rig.accounts.getActive())!;
+    final active = (await rig.accounts.getPrimary())!;
     expect(active.username, 'nour');
     expect(active.status, AccountStatus.active);
     expect(rig.sessions.accountIds, {active.id});
@@ -152,7 +152,7 @@ void main() {
     await _loggedIn(t, rig);
     expect(find.text("Couldn't connect this account"), findsOneWidget);
     expect(rig.sessions.accountIds, isEmpty);
-    expect(await rig.accounts.getActive(), isNull);
+    expect(await rig.accounts.getPrimary(), isNull);
     expect(rig.web.clears, 1);
   });
 
@@ -189,9 +189,8 @@ void main() {
     expect(find.byKey(const ValueKey('fake-web')), findsOneWidget);
   });
 
-  testWidgets('re-login as another account asks first; Switch replaces', (
-    t,
-  ) async {
+  testWidgets('login as another account adds it; the old login and its '
+      'vault entry stay and stay primary (FR-88)', (t) async {
     final rig = OnbRig();
     final old = await rig.accounts.upsert(_stored('old_acc', '1'));
     await rig.sessions.save(
@@ -203,21 +202,22 @@ void main() {
       ),
     );
     await rig.pump(t, initial: Routes.setupPath);
-    // Open S-02 as a pushed page (re-login).
+    // Open S-02 as a pushed page ("Add another login").
     unawaited(rig.router.push(Routes.loginPath));
     await t.pumpAndSettle();
     rig.platform.verifySessionResults.addOk(OnbRig.user('new_acc', '2'));
     await _loggedIn(t, rig);
-    expect(find.text('Switch to @new_acc?'), findsOneWidget);
-    expect((await rig.accounts.getActive())!.username, 'old_acc');
-    await t.tap(find.text('Switch'));
+    // No question: it is simply another login.
+    expect(find.text('Switch to @new_acc?'), findsNothing);
     await t.pump();
     await t.pump();
-    final active = (await rig.accounts.getActive())!;
-    expect(active.username, 'new_acc');
-    expect(rig.sessions.accountIds, containsAll({old.id, active.id}));
+    final all = await rig.accounts.list();
+    expect(all.map((a) => a.username), ['old_acc', 'new_acc']);
+    expect((await rig.accounts.getPrimary())!.id, old.id);
+    expect(rig.sessions.accountIds, {old.id, all.last.id});
+    expect((await rig.sessions.load(old.id))!.cookies['sessionid'], 'OLD');
     expect(
-      (await rig.sessions.load(active.id))!.cookies['sessionid'],
+      (await rig.sessions.load(all.last.id))!.cookies['sessionid'],
       'SECRET-SESSION',
     );
     await t.pump(const Duration(seconds: 1));
@@ -225,20 +225,20 @@ void main() {
     expect(rig.router.state.uri.path, '/setup');
   });
 
-  testWidgets('declining the switch keeps the old account (wrong account)', (
+  testWidgets('a fourth login shows the limit message and stores nothing', (
     t,
   ) async {
     final rig = OnbRig();
-    final old = await rig.accounts.upsert(_stored('old_acc', '1'));
+    for (final n in ['1', '2', '3']) {
+      await rig.accounts.upsert(_stored('acc$n', n));
+    }
     await rig.pump(t, initial: Routes.loginPath);
-    rig.platform.verifySessionResults.addOk(OnbRig.user('new_acc', '2'));
+    rig.platform.verifySessionResults.addOk(OnbRig.user('new_acc', '9'));
     await _loggedIn(t, rig);
-    await t.tap(find.text('Keep current'));
     await t.pump();
     await t.pump();
-    expect(find.text('Account not switched'), findsOneWidget);
-    expect(find.text('Checks keep using @old_acc.'), findsOneWidget);
-    expect((await rig.accounts.getActive())!.id, old.id);
+    expect(find.text('Login limit reached'), findsOneWidget);
+    expect(await rig.accounts.list(), hasLength(3));
     expect(rig.sessions.accountIds, isEmpty);
     expect(rig.web.clears, greaterThanOrEqualTo(1));
   });

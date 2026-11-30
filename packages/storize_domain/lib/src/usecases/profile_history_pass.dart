@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
 import 'package:storize_domain/src/ports/diagnostic_log.dart';
+import 'package:storize_domain/src/ports/login_selector.dart';
 import 'package:storize_domain/src/ports/spare_budget.dart';
 import 'package:storize_domain/src/repos/account_repo.dart';
 import 'package:storize_domain/src/repos/profile_history_repo.dart';
@@ -73,8 +74,8 @@ final class ProfileHistoryPass {
     DateTime? deadline,
     int? targetId,
   }) async {
-    final account = await _accounts.getActive();
-    if (account == null || account.status != AccountStatus.active) {
+    // Background work: any usable login will do (the platform picks one).
+    if (await LoginScope.resolve(_accounts) == null) {
       return const ProfileHistoryPassResult();
     }
     final all = await _targets.watchAll().first;

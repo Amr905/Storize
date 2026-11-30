@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 import 'package:storize_domain/src/ports/clock.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
+import 'package:storize_domain/src/ports/login_selector.dart';
 import 'package:storize_domain/src/repos/account_repo.dart';
 import 'package:storize_model/storize_model.dart';
 
@@ -83,12 +84,15 @@ final class VerifySession {
   /// The time source for `lastSuccessAt`.
   final Clock clock;
 
-  /// Verifies the active session and updates the account.
-  Future<VerifySessionOutcome> call() async {
-    final account = await accounts.getActive();
+  /// Verifies the session of [accountId] (default: the primary login, the
+  /// one the user acts with) and updates that account only.
+  Future<VerifySessionOutcome> call({int? accountId}) async {
+    final account = accountId == null
+        ? await accounts.getPrimary()
+        : await accounts.getById(accountId);
     if (account == null) return const NoLoginAccount();
 
-    final result = await platform.verifySession();
+    final result = await LoginScope.run(account.id, platform.verifySession);
     return switch (result) {
       Ok<RemoteUser>() => _store(
         account.id,

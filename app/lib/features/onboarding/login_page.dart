@@ -67,20 +67,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-  Future<void> _askSwitch(LoginState s) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await ConfirmDialog.show(
-      context,
-      title: l10n.onbSwitchTitle(s.username ?? ''),
-      body: l10n.onbSwitchBody,
-      confirmLabel: l10n.onbSwitchConfirm,
-      cancelLabel: l10n.onbSwitchKeep,
-    );
-    if (mounted) {
-      ref.read(loginControllerProvider.notifier).answerSwitch(confirm: ok);
-    }
-  }
-
   void _help() {
     final l10n = AppLocalizations.of(context);
     showDialog<void>(
@@ -102,7 +88,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget build(BuildContext context) {
     ref.listen(loginControllerProvider, (prev, next) {
       if (prev?.phase == next.phase) return;
-      if (next.phase == LoginPhase.confirmSwitch) unawaited(_askSwitch(next));
       if (next.phase == LoginPhase.connected) {
         _doneTimer ??= Timer(const Duration(milliseconds: 900), _done);
       }
@@ -112,9 +97,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final showWeb =
-        s.phase == LoginPhase.ready ||
-        s.phase == LoginPhase.connecting ||
-        s.phase == LoginPhase.confirmSwitch;
+        s.phase == LoginPhase.ready || s.phase == LoginPhase.connecting;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -279,10 +262,10 @@ class _ErrorView extends ConsumerWidget {
         l10n.onbErrUnusableTitle,
         l10n.onbErrUnusableBody,
       ),
-      LoginError.wrongAccount => (
-        Icons.swap_horiz_rounded,
-        l10n.onbErrWrongAccountTitle,
-        l10n.onbErrWrongAccountBody(state.previousUsername ?? ''),
+      LoginError.tooManyLogins => (
+        Icons.group_off_outlined,
+        l10n.onbErrTooManyLoginsTitle,
+        l10n.onbErrTooManyLoginsBody,
       ),
       LoginError.busy => (
         Icons.hourglass_empty_rounded,

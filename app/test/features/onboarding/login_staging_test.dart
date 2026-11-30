@@ -35,7 +35,25 @@ class _FailingAccounts implements AccountRepo {
   Stream<LoginAccount?> watchActive() => inner.watchActive();
 
   @override
-  Future<LoginAccount?> getActive() => inner.getActive();
+  Stream<List<LoginAccount>> watchAll() => inner.watchAll();
+
+  @override
+  Future<LoginAccount?> getPrimary() => inner.getPrimary();
+
+  @override
+  Future<List<LoginAccount>> list() => inner.list();
+
+  @override
+  Future<List<LoginAccount>> listUsable() => inner.listUsable();
+
+  @override
+  Future<LoginAccount?> getById(int id) => inner.getById(id);
+
+  @override
+  Future<void> setPrimary(int id) => inner.setPrimary(id);
+
+  @override
+  Future<void> remove(int id) => inner.remove(id);
 
   @override
   Future<LoginAccount> upsert(LoginAccount account) =>
@@ -98,7 +116,7 @@ void main() {
     );
     await _loggedIn(t, rig);
     expect(seenDuringVerify, isTrue);
-    final active = (await rig.accounts.getActive())!;
+    final active = (await rig.accounts.getPrimary())!;
     expect(active.id, isNot(staging));
     expect(rig.sessions.accountIds, {active.id});
     expect((await rig.settings.get()).onboardingDone, isFalse);
@@ -134,7 +152,7 @@ void main() {
     gate.complete();
     await t.pumpAndSettle();
     expect(rig.sessions.accountIds, isEmpty);
-    expect(await rig.accounts.getActive(), isNull);
+    expect(await rig.accounts.getPrimary(), isNull);
   });
 
   testWidgets('verify throwing clears the staging id', (t) async {

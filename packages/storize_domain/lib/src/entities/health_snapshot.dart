@@ -12,6 +12,7 @@ final class HealthSnapshot {
     required this.schedule,
     required this.targets,
     this.session,
+    this.logins = const [],
   });
 
   /// When the snapshot was read (UTC).
@@ -20,7 +21,11 @@ final class HealthSnapshot {
   /// The login account, or null when none is connected.
   final HealthSession? session;
 
-  /// The Instagram request budget and pause.
+  /// Every Instagram login with its own budget and state, primary first
+  /// (FR-88). Empty when none is connected.
+  final List<HealthLogin> logins;
+
+  /// The Instagram request budget and pause (of the primary login).
   final HealthBudget budget;
 
   /// The check schedule and the last run.
@@ -41,6 +46,44 @@ final class HealthSession {
 
   /// The stored account status.
   final AccountStatus status;
+}
+
+/// One Instagram login on the Health screen (FR-88): its own request budget,
+/// pause and last success. The username is the user's own account: fine in
+/// the UI, never in logs.
+@immutable
+final class HealthLogin {
+  /// Creates the row.
+  const HealthLogin({
+    required this.id,
+    required this.username,
+    required this.status,
+    required this.isPrimary,
+    required this.budget,
+    this.statusReason,
+    this.lastSuccessAt,
+  });
+
+  /// The login account ID.
+  final int id;
+
+  /// The Instagram username of this login.
+  final String username;
+
+  /// The stored account status.
+  final AccountStatus status;
+
+  /// A short reason for a non-active [status] (for example `CHECKPOINT`).
+  final String? statusReason;
+
+  /// Whether this is the primary login.
+  final bool isPrimary;
+
+  /// This login's own budget and pause.
+  final HealthBudget budget;
+
+  /// The last time a request with this login succeeded (UTC).
+  final DateTime? lastSuccessAt;
 }
 
 /// The request budget of the governor (ADR-9).

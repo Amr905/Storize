@@ -503,7 +503,7 @@ void main() {
       expect(await wired.load(acc.id), isNull);
       await Future<void>.delayed(const Duration(milliseconds: 5));
 
-      final now = await accounts.getActive();
+      final now = await accounts.getPrimary();
       expect(now!.status, AccountStatus.loggedOut);
       expect(now.statusReason, SessionUnreadableReason.platformError);
       expect(seen.last, AccountStatus.loggedOut);
@@ -533,7 +533,7 @@ void main() {
         backend.data['storize.session.${acc.id}'] =
             '{"v":1,"cookies":{"sessionid":"$_s1';
         await wired.load(acc.id);
-        final a = (await accounts.getActive())!;
+        final a = (await accounts.getPrimary())!;
         expect(a.status, AccountStatus.loggedOut);
         expect(a.statusReason, SessionUnreadableReason.corruptJson);
       },

@@ -437,7 +437,7 @@ void main() {
       final a = await repo.upsert(account());
       final b = await repo.upsert(account(name: 'renamed'));
       expect(b.id, a.id);
-      expect((await repo.getActive())!.username, 'renamed');
+      expect((await repo.getPrimary())!.username, 'renamed');
     });
 
     test('watchActive emits null, the account, then status changes', () async {
@@ -450,21 +450,22 @@ void main() {
       await pumpEventQueue();
       await sub.cancel();
       expect(events, [null, AccountStatus.active, AccountStatus.needsRelogin]);
-      final stored = (await repo.getActive())!;
+      final stored = (await repo.getPrimary())!;
       expect(stored.statusReason, 'expired');
       await repo.setStatus(a.id, AccountStatus.active, lastSuccessAt: t0);
-      final back = (await repo.getActive())!;
+      final back = (await repo.getPrimary())!;
       expect(back.statusReason, isNull);
       expect(back.lastSuccessAt, t0);
     });
 
-    test('the active account is the latest connected', () async {
+    test('the first login is primary; a later one is not', () async {
       final repo = FakeAccountRepo();
-      await repo.upsert(account(remote: '1', at: t0));
+      final first = await repo.upsert(account(remote: '1', at: t0));
       final newer = await repo.upsert(
         account(remote: '2', at: t0.add(const Duration(days: 1))),
       );
-      expect((await repo.getActive())!.id, newer.id);
+      expect((await repo.getPrimary())!.id, first.id);
+      expect(newer.isPrimary, isFalse);
     });
 
     test('setStatus of a missing account throws', () async {

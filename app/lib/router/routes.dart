@@ -27,6 +27,7 @@ abstract final class Routes {
   static const String health = 'health';
   static const String settings = 'settings';
   static const String account = 'account';
+  static const String logins = 'logins';
   static const String lock = 'lock';
   static const String saveFromLink = 'saveFromLink';
 
@@ -42,6 +43,7 @@ abstract final class Routes {
   static const String healthPath = '/activity/health';
   static const String settingsPath = '/settings';
   static const String accountPath = '/account';
+  static const String loginsPath = '/settings/logins';
   static const String lockPath = '/lock';
   static const String saveFromLinkPath = '/link';
 

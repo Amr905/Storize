@@ -8,16 +8,22 @@ import 'package:storize_model/storize_model.dart';
 /// Builds the Instagram adapter for one login account.
 typedef PlatformFactory = Future<InstagramPlatform> Function(int accountId);
 
-/// The content platform of the active login account.
+/// The content platform of the logins (FR-88).
 ///
 /// `InstagramPlatform.assemble` is bound to one account ID (the session, the
-/// lease and the request budget are per account), but the active account
-/// changes at login and logout while the app runs. This wrapper asks
-/// `AccountRepo.getActive` at each call and keeps one adapter per account ID,
-/// so a new login is used at once and nothing is rebuilt per call.
+/// lease and the request budget are per account). This wrapper keeps one
+/// adapter per account ID and picks the adapter of each call:
 ///
-/// With no active account the adapter of account `0` is used: it has no
-/// stored session, so every call fails with `SessionInvalid` (BR-7) and sends
+/// 1. the login bound with `LoginScope.run` (RunCheck binds one per batch,
+///    the background router one per task), else
+/// 2. the first usable login, which is the primary one when it is usable.
+///
+/// When a call uses another login than the one before, the in-page session of
+/// the previous login is closed first: it holds the one app-wide WebView
+/// (lease) and its cookies, which must never reach the next login's session.
+///
+/// With no usable login the primary (or account `0`) is used: it has no
+/// working session, so every call fails with `SessionInvalid` (BR-7) and sends
 /// nothing.
 final class ActiveAccountPlatform
     implements ContentPlatform, ContentSignals, LinkedContentSource {
@@ -88,8 +94,33 @@ final class ActiveAccountPlatform
   final Map<int, Future<InstagramPlatform>> _cache = {};
   InstagramPlatform? _last;
 
+  int? _lastId;
+
+  Future<int> _loginId() async {
+    final fixed = _fixedAccountId;
+    if (fixed != null) return fixed;
+    final bound = LoginScope.current;
+    if (bound != null) return bound;
+    final usable = await _accounts.listUsable();
+    if (usable.isNotEmpty) return usable.first.id;
+    return (await _accounts.getPrimary())?.id ?? 0;
+  }
+
   Future<InstagramPlatform> _current() async {
-    final id = _fixedAccountId ?? (await _accounts.getActive())?.id ?? 0;
+    final id = await _loginId();
+    final previous = _lastId;
+    if (previous != null && previous != id) {
+      // One WebView at a time, and no cookie of login A in a session of B.
+      final old = _cache[previous];
+      if (old != null) {
+        try {
+          await (await old).closeInPage();
+        } on Object {
+          // Clean-up only.
+        }
+      }
+    }
+    _lastId = id;
     final platform = await _cache.putIfAbsent(id, () => _factory(id));
     return _last = platform;
   }

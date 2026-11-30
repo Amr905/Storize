@@ -47,7 +47,7 @@ void registerE2eFlows() {
         await t.pump(const Duration(seconds: 1));
         await t.pumpAndSettle();
         expect(_path(app), Routes.setupPath);
-        final active = (await rig.accounts.getActive())!;
+        final active = (await rig.accounts.getPrimary())!;
         expect(active.status, AccountStatus.active);
         expect(rig.sessions.accountIds, {active.id});
 
@@ -246,7 +246,10 @@ void registerE2eFlows() {
 
       expect(rig.sessions.accountIds, isEmpty);
       expect(rig.scheduler.cancelAllCalls, 1);
-      expect((await rig.accounts.getActive())?.status, AccountStatus.loggedOut);
+      expect(
+        (await rig.accounts.getPrimary())?.status,
+        AccountStatus.loggedOut,
+      );
       expect(rig.sessions.accountIds, isNot(contains(account.id)));
       expect(await rig.targets.getById(target.id), isNotNull);
       expect(await rig.content.getById(story.content.id), isNotNull);

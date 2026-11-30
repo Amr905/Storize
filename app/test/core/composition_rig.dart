@@ -25,9 +25,14 @@ final DateTime t0 = DateTime.utc(2026, 11, 20, 8);
 final class NoNetwork implements IgHttp, CdnHttp {
   int sends = 0;
 
+  /// The Instagram requests that were attempted (tests read the headers to
+  /// see which login's session a call used).
+  final List<IgRequest> requests = [];
+
   @override
   Future<IgReply> send(IgRequest request) async {
     sends++;
+    requests.add(request);
     throw StateError('network must not be used');
   }
 

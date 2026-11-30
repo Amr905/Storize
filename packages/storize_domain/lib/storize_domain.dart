@@ -29,6 +29,7 @@ export 'src/ports/expiry_alert_store.dart';
 export 'src/ports/gallery_store.dart';
 export 'src/ports/health_read_model.dart';
 export 'src/ports/linked_content_source.dart';
+export 'src/ports/login_selector.dart';
 export 'src/ports/media_cache.dart';
 export 'src/ports/move_state_store.dart';
 export 'src/ports/profile_picture_store.dart';

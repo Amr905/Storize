@@ -24,6 +24,9 @@ class LoginAccounts extends Table {
   IntColumn get lastSuccessAt =>
       integer().nullable().map(const EpochMsConverter())();
   TextColumn get userAgent => text().nullable()();
+
+  /// The primary login (interactive actions). One row at most (T-071).
+  BoolColumn get isPrimary => boolean().withDefault(const Constant(false))();
 }
 
 /// `target`: a tracked account.

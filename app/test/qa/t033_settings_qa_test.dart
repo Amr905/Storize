@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/features/account/account_providers.dart';
+import 'package:storize_app/features/logins/logins_providers.dart';
 import 'package:storize_app/features/settings/app_lock_row.dart';
 import 'package:storize_app/features/settings/settings_providers.dart';
 import 'package:storize_app/ui/ui.dart';
@@ -20,7 +21,13 @@ class _FailingStatusRepo implements AccountRepo {
   @override
   Stream<LoginAccount?> watchActive() => inner.watchActive();
   @override
-  Future<LoginAccount?> getActive() => inner.getActive();
+  Future<LoginAccount?> getPrimary() => inner.getPrimary();
+  @override
+  Future<List<LoginAccount>> listUsable() => inner.listUsable();
+  @override
+  Future<LoginAccount?> getById(int id) => inner.getById(id);
+  @override
+  Future<void> setPrimary(int id) => inner.setPrimary(id);
   @override
   Future<LoginAccount> upsert(LoginAccount account) => inner.upsert(account);
   @override
@@ -68,6 +75,7 @@ void main() {
         parent: _base(rig),
         overrides: [
           accountActionsProvider.overrideWith(AccountActions.new),
+          loginActionsProvider.overrideWith(LoginActions.new),
           accountRepoProvider.overrideWithValue(
             _FailingStatusRepo(rig.accounts),
           ),
@@ -78,7 +86,7 @@ void main() {
         c.read(accountActionsProvider).logOut(account),
         throwsStateError,
       );
-      final active = (await rig.accounts.getActive())!.status;
+      final active = (await rig.accounts.getPrimary())!.status;
       final hasSession = rig.sessions.accountIds.contains(account.id);
       // Consistent means: (active and session kept) or (loggedOut and cleared).
       expect(
@@ -98,6 +106,7 @@ void main() {
           parent: _base(rig),
           overrides: [
             accountActionsProvider.overrideWith(AccountActions.new),
+            loginActionsProvider.overrideWith(LoginActions.new),
             schedulerProvider.overrideWithValue(_FailingScheduler()),
           ],
         );
@@ -106,7 +115,7 @@ void main() {
           c.read(accountActionsProvider).logOut(account),
           throwsStateError,
         );
-        final active = (await rig.accounts.getActive())!.status;
+        final active = (await rig.accounts.getPrimary())!.status;
         expect(active, AccountStatus.loggedOut);
         expect(rig.sessions.accountIds, isEmpty);
       },

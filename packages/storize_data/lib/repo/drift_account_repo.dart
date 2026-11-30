@@ -13,14 +13,44 @@ final class DriftAccountRepo implements AccountRepo {
 
   @override
   Stream<LoginAccount?> watchActive() => freshStream(
-    _dao.watchActive().map((row) => row == null ? null : _toAccount(row)),
+    _dao.watchPrimary().map((row) => row == null ? null : _toAccount(row)),
   );
 
   @override
-  Future<LoginAccount?> getActive() async {
-    final row = await _dao.getActive();
+  Stream<List<LoginAccount>> watchAll() =>
+      freshStream(_dao.watchAll().map((rows) => rows.map(_toAccount).toList()));
+
+  @override
+  Future<LoginAccount?> getPrimary() async {
+    final row = await _dao.getPrimary();
     return row == null ? null : _toAccount(row);
   }
+
+  @override
+  Future<List<LoginAccount>> list() async =>
+      (await _dao.getAll()).map(_toAccount).toList();
+
+  @override
+  Future<List<LoginAccount>> listUsable() async => [
+    for (final a in await list())
+      if (a.status == AccountStatus.active) a,
+  ];
+
+  @override
+  Future<LoginAccount?> getById(int id) async {
+    final row = await _dao.getById(id);
+    return row == null ? null : _toAccount(row);
+  }
+
+  @override
+  Future<void> setPrimary(int id) async {
+    if (!await _dao.setPrimary(id)) {
+      throw StateError('No login account with id $id');
+    }
+  }
+
+  @override
+  Future<void> remove(int id) => _dao.remove(id);
 
   @override
   Future<LoginAccount> upsert(LoginAccount account) async => _toAccount(
@@ -65,4 +95,5 @@ LoginAccount _toAccount(LoginAccountRow r) => LoginAccount(
   connectedAt: r.connectedAt,
   lastSuccessAt: r.lastSuccessAt,
   userAgent: r.userAgent,
+  isPrimary: r.isPrimary,
 );

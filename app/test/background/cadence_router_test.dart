@@ -64,7 +64,7 @@ void main() {
         (await rig.composition.targets.getById(target.id))!.lastStoriesCheckAt,
         target.lastStoriesCheckAt,
       );
-      final account = (await rig.composition.accounts.getActive())!;
+      final account = (await rig.composition.accounts.getPrimary())!;
       expect(await rig.composition.leases.read(account.id), isNull);
     },
   );

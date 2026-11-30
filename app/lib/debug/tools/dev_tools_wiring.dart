@@ -120,7 +120,7 @@ Future<List<String>> readLogTail(RotatingLogFile files, int count) async {
 /// The real actions over the production composition [c].
 DevToolsActions buildDevToolsActions(AppComposition c, RotatingLogFile logs) {
   Future<int> activeId() async {
-    final account = await c.accounts.getActive();
+    final account = await c.accounts.getPrimary();
     if (account == null) throw StateError('no_active_account');
     return account.id;
   }

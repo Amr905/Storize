@@ -8,6 +8,7 @@ import 'package:storize_app/core/ui_state_view.dart';
 import 'package:storize_app/features/account/account_health.dart';
 import 'package:storize_app/features/account/account_providers.dart';
 import 'package:storize_app/features/backup/backup_rows.dart';
+import 'package:storize_app/features/logins/logins_row.dart';
 import 'package:storize_app/features/settings/app_lock_row.dart';
 import 'package:storize_app/features/settings/appearance_control.dart';
 import 'package:storize_app/features/settings/hide_from_gallery_rows.dart';
@@ -102,7 +103,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _SectionHeader(l10n.setSectionAppearance, first: true),
         const AppearanceControl(),
         _SectionHeader(l10n.setSectionInstagram),
-        const _SectionCard(children: [_AccountRow()]),
+        const _SectionCard(children: [_AccountRow(), LoginsRow()]),
         _SectionHeader(l10n.setSectionChecking),
         _SectionCard(
           children: [

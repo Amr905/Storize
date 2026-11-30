@@ -274,7 +274,7 @@ void main() {
 
     test('no active session: no call, all stay pending', () async {
       await pending('a');
-      final acc = (await accounts.getActive())!;
+      final acc = (await accounts.getPrimary())!;
       await accounts.setStatus(acc.id, AccountStatus.needsRelogin);
       base = platform.calls.length;
       final r = await resolve.run();

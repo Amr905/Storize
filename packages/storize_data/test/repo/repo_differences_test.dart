@@ -68,7 +68,7 @@ void _differences(RepoHarness Function() create, {required bool isDrift}) {
     final stored = await h.accounts.upsert(
       anAccount(connectedAt: precise, lastSuccessAt: local),
     );
-    final read = (await h.accounts.getActive())!;
+    final read = (await h.accounts.getPrimary())!;
     expect(read.id, stored.id);
     if (isDrift) {
       expect(read.connectedAt, DateTime.utc(2026, 3, 10, 12, 0, 0, 123));
