@@ -454,3 +454,27 @@ enum TargetCheckOutcome implements DbEnum {
   /// Maps a database value. Throws [ArgumentError] if unknown.
   static TargetCheckOutcome fromDb(String value) => decodeDbEnum(values, value);
 }
+
+/// How often one target is checked for stories (`target.check_cadence`,
+/// FR-83).
+enum CheckCadence implements DbEnum {
+  /// The app picks the interval from how often the account posts stories.
+  auto('AUTO'),
+
+  /// Every 15 minutes.
+  often('OFTEN'),
+
+  /// The global story interval of the settings.
+  normal('NORMAL'),
+
+  /// Every 6 hours.
+  rarely('RARELY');
+
+  const CheckCadence(this.dbValue);
+
+  @override
+  final String dbValue;
+
+  /// Maps a database value. Throws [ArgumentError] if unknown.
+  static CheckCadence fromDb(String value) => decodeDbEnum(values, value);
+}

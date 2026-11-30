@@ -931,6 +931,16 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<CheckCadence, String>
+  checkCadence = GeneratedColumn<String>(
+    'check_cadence',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('AUTO'),
+  ).withConverter<CheckCadence>($TargetsTable.$convertercheckCadence);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     platform,
@@ -964,6 +974,7 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
     lastSuccessAt,
     lastCheckOutcome,
     lastCheckCode,
+    checkCadence,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1274,6 +1285,12 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
         DriftSqlType.string,
         data['${effectivePrefix}last_check_code'],
       ),
+      checkCadence: $TargetsTable.$convertercheckCadence.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}check_cadence'],
+        )!,
+      ),
     );
   }
 
@@ -1334,6 +1351,8 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
   $converterlastCheckOutcomen = NullAwareTypeConverter.wrap(
     $converterlastCheckOutcome,
   );
+  static TypeConverter<CheckCadence, String> $convertercheckCadence =
+      const CheckCadenceConverter();
 }
 
 class TargetRow extends DataClass implements Insertable<TargetRow> {
@@ -1369,6 +1388,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
   final DateTime? lastSuccessAt;
   final TargetCheckOutcome? lastCheckOutcome;
   final String? lastCheckCode;
+  final CheckCadence checkCadence;
   const TargetRow({
     required this.id,
     required this.platform,
@@ -1402,6 +1422,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     this.lastSuccessAt,
     this.lastCheckOutcome,
     this.lastCheckCode,
+    required this.checkCadence,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1516,6 +1537,11 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     if (!nullToAbsent || lastCheckCode != null) {
       map['last_check_code'] = Variable<String>(lastCheckCode);
     }
+    {
+      map['check_cadence'] = Variable<String>(
+        $TargetsTable.$convertercheckCadence.toSql(checkCadence),
+      );
+    }
     return map;
   }
 
@@ -1583,6 +1609,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
       lastCheckCode: lastCheckCode == null && nullToAbsent
           ? const Value.absent()
           : Value(lastCheckCode),
+      checkCadence: Value(checkCadence),
     );
   }
 
@@ -1634,6 +1661,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
         json['lastCheckOutcome'],
       ),
       lastCheckCode: serializer.fromJson<String?>(json['lastCheckCode']),
+      checkCadence: serializer.fromJson<CheckCadence>(json['checkCadence']),
     );
   }
   @override
@@ -1674,6 +1702,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
         lastCheckOutcome,
       ),
       'lastCheckCode': serializer.toJson<String?>(lastCheckCode),
+      'checkCadence': serializer.toJson<CheckCadence>(checkCadence),
     };
   }
 
@@ -1710,6 +1739,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     Value<DateTime?> lastSuccessAt = const Value.absent(),
     Value<TargetCheckOutcome?> lastCheckOutcome = const Value.absent(),
     Value<String?> lastCheckCode = const Value.absent(),
+    CheckCadence? checkCadence,
   }) => TargetRow(
     id: id ?? this.id,
     platform: platform ?? this.platform,
@@ -1765,6 +1795,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     lastCheckCode: lastCheckCode.present
         ? lastCheckCode.value
         : this.lastCheckCode,
+    checkCadence: checkCadence ?? this.checkCadence,
   );
   TargetRow copyWithCompanion(TargetsCompanion data) {
     return TargetRow(
@@ -1848,6 +1879,9 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
       lastCheckCode: data.lastCheckCode.present
           ? data.lastCheckCode.value
           : this.lastCheckCode,
+      checkCadence: data.checkCadence.present
+          ? data.checkCadence.value
+          : this.checkCadence,
     );
   }
 
@@ -1885,7 +1919,8 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
           ..write('highlightsEnabled: $highlightsEnabled, ')
           ..write('lastSuccessAt: $lastSuccessAt, ')
           ..write('lastCheckOutcome: $lastCheckOutcome, ')
-          ..write('lastCheckCode: $lastCheckCode')
+          ..write('lastCheckCode: $lastCheckCode, ')
+          ..write('checkCadence: $checkCadence')
           ..write(')'))
         .toString();
   }
@@ -1924,6 +1959,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     lastSuccessAt,
     lastCheckOutcome,
     lastCheckCode,
+    checkCadence,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1960,7 +1996,8 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
           other.highlightsEnabled == this.highlightsEnabled &&
           other.lastSuccessAt == this.lastSuccessAt &&
           other.lastCheckOutcome == this.lastCheckOutcome &&
-          other.lastCheckCode == this.lastCheckCode);
+          other.lastCheckCode == this.lastCheckCode &&
+          other.checkCadence == this.checkCadence);
 }
 
 class TargetsCompanion extends UpdateCompanion<TargetRow> {
@@ -1996,6 +2033,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
   final Value<DateTime?> lastSuccessAt;
   final Value<TargetCheckOutcome?> lastCheckOutcome;
   final Value<String?> lastCheckCode;
+  final Value<CheckCadence> checkCadence;
   const TargetsCompanion({
     this.id = const Value.absent(),
     this.platform = const Value.absent(),
@@ -2029,6 +2067,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     this.lastSuccessAt = const Value.absent(),
     this.lastCheckOutcome = const Value.absent(),
     this.lastCheckCode = const Value.absent(),
+    this.checkCadence = const Value.absent(),
   });
   TargetsCompanion.insert({
     this.id = const Value.absent(),
@@ -2063,6 +2102,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     this.lastSuccessAt = const Value.absent(),
     this.lastCheckOutcome = const Value.absent(),
     this.lastCheckCode = const Value.absent(),
+    this.checkCadence = const Value.absent(),
   }) : platform = Value(platform),
        remoteUserId = Value(remoteUserId),
        username = Value(username),
@@ -2103,6 +2143,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     Expression<int>? lastSuccessAt,
     Expression<String>? lastCheckOutcome,
     Expression<String>? lastCheckCode,
+    Expression<String>? checkCadence,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2139,6 +2180,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
       if (lastSuccessAt != null) 'last_success_at': lastSuccessAt,
       if (lastCheckOutcome != null) 'last_check_outcome': lastCheckOutcome,
       if (lastCheckCode != null) 'last_check_code': lastCheckCode,
+      if (checkCadence != null) 'check_cadence': checkCadence,
     });
   }
 
@@ -2175,6 +2217,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     Value<DateTime?>? lastSuccessAt,
     Value<TargetCheckOutcome?>? lastCheckOutcome,
     Value<String?>? lastCheckCode,
+    Value<CheckCadence>? checkCadence,
   }) {
     return TargetsCompanion(
       id: id ?? this.id,
@@ -2209,6 +2252,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
       lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
       lastCheckOutcome: lastCheckOutcome ?? this.lastCheckOutcome,
       lastCheckCode: lastCheckCode ?? this.lastCheckCode,
+      checkCadence: checkCadence ?? this.checkCadence,
     );
   }
 
@@ -2347,6 +2391,11 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     if (lastCheckCode.present) {
       map['last_check_code'] = Variable<String>(lastCheckCode.value);
     }
+    if (checkCadence.present) {
+      map['check_cadence'] = Variable<String>(
+        $TargetsTable.$convertercheckCadence.toSql(checkCadence.value),
+      );
+    }
     return map;
   }
 
@@ -2384,7 +2433,8 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
           ..write('highlightsEnabled: $highlightsEnabled, ')
           ..write('lastSuccessAt: $lastSuccessAt, ')
           ..write('lastCheckOutcome: $lastCheckOutcome, ')
-          ..write('lastCheckCode: $lastCheckCode')
+          ..write('lastCheckCode: $lastCheckCode, ')
+          ..write('checkCadence: $checkCadence')
           ..write(')'))
         .toString();
   }
@@ -7211,6 +7261,7 @@ typedef $$TargetsTableCreateCompanionBuilder = TargetsCompanion Function({
   Value<DateTime?> lastSuccessAt,
   Value<TargetCheckOutcome?> lastCheckOutcome,
   Value<String?> lastCheckCode,
+  Value<CheckCadence> checkCadence,
 });
 typedef $$TargetsTableUpdateCompanionBuilder = TargetsCompanion Function({
   Value<int> id,
@@ -7245,6 +7296,7 @@ typedef $$TargetsTableUpdateCompanionBuilder = TargetsCompanion Function({
   Value<DateTime?> lastSuccessAt,
   Value<TargetCheckOutcome?> lastCheckOutcome,
   Value<String?> lastCheckCode,
+  Value<CheckCadence> checkCadence,
 });
 
 final class $$TargetsTableReferences
@@ -7529,6 +7581,12 @@ class $$TargetsTableFilterComposer
   ColumnFilters<String> get lastCheckCode => $composableBuilder(
     column: $table.lastCheckCode,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CheckCadence, CheckCadence, String>
+  get checkCadence => $composableBuilder(
+    column: $table.checkCadence,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$LoginAccountsTableFilterComposer get loginAccountId {
@@ -7819,6 +7877,11 @@ class $$TargetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get checkCadence => $composableBuilder(
+    column: $table.checkCadence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$LoginAccountsTableOrderingComposer get loginAccountId {
     final $$LoginAccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8002,6 +8065,12 @@ class $$TargetsTableAnnotationComposer
     column: $table.lastCheckCode,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<CheckCadence, String> get checkCadence =>
+      $composableBuilder(
+        column: $table.checkCadence,
+        builder: (column) => column,
+      );
 
   $$LoginAccountsTableAnnotationComposer get loginAccountId {
     final $$LoginAccountsTableAnnotationComposer composer = $composerBuilder(
@@ -8194,6 +8263,7 @@ class $$TargetsTableTableManager
                 Value<TargetCheckOutcome?> lastCheckOutcome =
                     const Value.absent(),
                 Value<String?> lastCheckCode = const Value.absent(),
+                Value<CheckCadence> checkCadence = const Value.absent(),
               }) => TargetsCompanion(
                 id: id,
                 platform: platform,
@@ -8227,6 +8297,7 @@ class $$TargetsTableTableManager
                 lastSuccessAt: lastSuccessAt,
                 lastCheckOutcome: lastCheckOutcome,
                 lastCheckCode: lastCheckCode,
+                checkCadence: checkCadence,
               ),
           createCompanionCallback:
               ({
@@ -8263,6 +8334,7 @@ class $$TargetsTableTableManager
                 Value<TargetCheckOutcome?> lastCheckOutcome =
                     const Value.absent(),
                 Value<String?> lastCheckCode = const Value.absent(),
+                Value<CheckCadence> checkCadence = const Value.absent(),
               }) => TargetsCompanion.insert(
                 id: id,
                 platform: platform,
@@ -8296,6 +8368,7 @@ class $$TargetsTableTableManager
                 lastSuccessAt: lastSuccessAt,
                 lastCheckOutcome: lastCheckOutcome,
                 lastCheckCode: lastCheckCode,
+                checkCadence: checkCadence,
               ),
           withReferenceMapper: (p0) => p0
               .map(

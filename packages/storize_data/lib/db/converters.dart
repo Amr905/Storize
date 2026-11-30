@@ -192,6 +192,16 @@ class TargetCheckOutcomeConverter
   String toSql(TargetCheckOutcome value) => value.dbValue;
 }
 
+class CheckCadenceConverter extends TypeConverter<CheckCadence, String> {
+  const CheckCadenceConverter();
+
+  @override
+  CheckCadence fromSql(String fromDb) => CheckCadence.fromDb(fromDb);
+
+  @override
+  String toSql(CheckCadence value) => value.dbValue;
+}
+
 class HistoryRangeConverter extends TypeConverter<HistoryRange, String> {
   const HistoryRangeConverter();
 

@@ -14,6 +14,7 @@ import 'package:storize_domain/src/repos/check_run_repo.dart';
 import 'package:storize_domain/src/repos/content_repo.dart';
 import 'package:storize_domain/src/repos/settings_repo.dart';
 import 'package:storize_domain/src/repos/target_repo.dart';
+import 'package:storize_domain/src/usecases/story_cadence.dart';
 import 'package:storize_model/storize_model.dart';
 
 /// The outcome of [RunCheck].
@@ -59,6 +60,13 @@ final class CheckRunResult {
 /// by least recent check. This use case stamps the check time only on targets
 /// it finished, so targets left over after a rate limit, or after the
 /// `deadline`, come first in the next run.
+///
+/// **Smart checking (FR-83).** A story check that is not a manual one checks
+/// only the targets that are due ([StoryCadence]): `now - lastStoriesCheckAt`
+/// is at least the target's interval. Targets that are not due are skipped
+/// and not stamped. A manual check and a check of one target ignore the
+/// cadence. When nothing is due the run ends at once: no `check_run` row, no
+/// Instagram call. Posts keep their own schedule.
 final class RunCheck {
   /// Creates the use case.
   RunCheck({
@@ -71,6 +79,7 @@ final class RunCheck {
     required this._activity,
     required this._settings,
     required this._clock,
+    this._storyActivity,
   });
 
   final ContentPlatform _platform;
@@ -82,6 +91,7 @@ final class RunCheck {
   final ActivityRepo _activity;
   final SettingsRepo _settings;
   final Clock _clock;
+  final StoryActivityRepo? _storyActivity;
 
   /// The most users in one `fetchStories` call (IG-2).
   static const int storyBatchSize = 20;
@@ -103,6 +113,15 @@ final class RunCheck {
     if (scope == CheckScope.all) {
       throw ArgumentError.value(scope, 'scope', 'use stories or posts');
     }
+    List<Target>? dueStories;
+    if (_cadenceApplies(scope, trigger, targetId)) {
+      dueStories = await _dueStories();
+      // Without a usable session the run goes on: it records SKIPPED_SESSION
+      // (BR-7), which the app turns into the re-login notice.
+      if (dueStories != null && dueStories.isEmpty && await _sessionActive()) {
+        return _idle(scope, trigger);
+      }
+    }
     final started = await _checkRuns.start(
       scope: scope,
       trigger: trigger,
@@ -115,11 +134,77 @@ final class RunCheck {
       deadline: deadline,
     );
     try {
-      await _execute(run, targetId);
+      await _execute(run, targetId, dueStories);
     } on Object catch (_) {
       run.end(CheckResult.failed, 'unexpected_error');
     }
     return _finish(run);
+  }
+
+  bool _cadenceApplies(CheckScope scope, CheckTrigger trigger, int? targetId) =>
+      _storyActivity != null &&
+      scope == CheckScope.stories &&
+      targetId == null &&
+      trigger == CheckTrigger.periodic;
+
+  /// How many story targets a periodic check would check now, or null when
+  /// the cadence is off or cannot be read (then all of them are checked).
+  /// Reads local state only.
+  Future<int?> dueStoryCount() async =>
+      _storyActivity == null ? null : (await _dueStories())?.length;
+
+  /// The active story targets that are due, least recently checked first, or
+  /// null when the cadence cannot be read (then every target is checked).
+  Future<List<Target>?> _dueStories() async {
+    try {
+      final now = _clock.now();
+      final normal = Duration(
+        minutes: (await _settings.get()).storyIntervalMin,
+      );
+      final all = await _targets.listActive(CheckScope.stories);
+      final counts = await _storyActivity!.storyActivity(now);
+      return [
+        for (final t in all)
+          if (t.status == TargetStatus.active &&
+              t.platform == _platform.id &&
+              t.trackStories &&
+              StoryCadence.isDue(
+                t,
+                now,
+                StoryCadence.intervalFor(
+                  t,
+                  now,
+                  normal: normal,
+                  activity: counts[t.id],
+                ),
+              ))
+            t,
+      ];
+    } on Object catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> _sessionActive() async {
+    final account = await _accounts.getActive();
+    return account != null && account.status == AccountStatus.active;
+  }
+
+  /// The result of a run in which nothing was due. It is not stored: a run
+  /// every 15 minutes with nothing to do would fill the history.
+  CheckRunResult _idle(CheckScope scope, CheckTrigger trigger) {
+    final now = _clock.now();
+    return CheckRunResult(
+      run: CheckRun(
+        id: CheckRun.unsavedId,
+        scope: scope,
+        trigger: trigger,
+        startedAt: now,
+        finishedAt: now,
+        result: CheckResult.ok,
+      ),
+      newContentIds: const [],
+    );
   }
 
   Future<CheckRunResult> _finish(_Run run) async {
@@ -186,7 +271,11 @@ final class RunCheck {
     }
   }
 
-  Future<void> _execute(_Run run, int? targetId) async {
+  Future<void> _execute(
+    _Run run,
+    int? targetId,
+    List<Target>? dueStories,
+  ) async {
     // BR-7: no active session, no calls.
     final account = await _accounts.getActive();
     if (account == null || account.status != AccountStatus.active) {
@@ -202,7 +291,7 @@ final class RunCheck {
         : ExtractionPolicy.directOnly;
 
     final stories = run.scope == CheckScope.stories;
-    final all = await _targets.listActive(run.scope);
+    final all = dueStories ?? await _targets.listActive(run.scope);
     final due = [
       for (final t in all)
         if (t.status == TargetStatus.active &&

@@ -98,6 +98,7 @@ Target _toTarget(TargetRow r) => Target(
   lastSuccessAt: r.lastSuccessAt,
   lastCheckOutcome: r.lastCheckOutcome,
   lastCheckCode: r.lastCheckCode,
+  checkCadence: r.checkCadence,
 );
 
 /// A never-started backfill (IDLE, never written) reads as no progress.
@@ -146,4 +147,5 @@ TargetsCompanion _toCompanion(Target t) => TargetsCompanion(
   lastSuccessAt: Value(t.lastSuccessAt),
   lastCheckOutcome: Value(t.lastCheckOutcome),
   lastCheckCode: Value(t.lastCheckCode),
+  checkCadence: Value(t.checkCadence),
 );

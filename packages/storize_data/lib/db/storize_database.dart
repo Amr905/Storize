@@ -37,7 +37,7 @@ class DatabaseTooNew implements Exception {
       'was created by a newer version of the app';
 }
 
-/// The Storize database (TECH_SPEC §3 and §17, schema v5).
+/// The Storize database (TECH_SPEC §3 and §17, schema v6).
 @DriftDatabase(
   tables: [
     LoginAccounts,
@@ -106,7 +106,7 @@ class StorizeDatabase extends _$StorizeDatabase {
   static const String databaseName = 'storize';
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -151,7 +151,12 @@ class StorizeDatabase extends _$StorizeDatabase {
       await m.addColumn(t, t.lastCheckCode);
     },
     from4To5: (m, schema) async {
-      // v5 (T-067, FR-84): profile history.
+      // v5 (T-066, FR-83): the check frequency of each target.
+      final t = schema.target;
+      await m.addColumn(t, t.checkCadence);
+    },
+    from5To6: (m, schema) async {
+      // v6 (T-067, FR-84): profile history.
       await m.createTable(schema.profileSnapshot);
       await m.createIndex(schema.idxProfileSnapshotTargetTakenAt);
       await m.createTable(schema.profileCheck);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:storize_app/core/providers.dart';
 import 'package:storize_app/features/settings/app_lock_row.dart';
 import 'package:storize_app/features/settings/settings_providers.dart';
 import 'package:storize_app/router/deep_link.dart';
@@ -76,6 +77,25 @@ void main() {
       await t.pumpAndSettle();
       expect((await rig.settingsRepo.get()).wifiOnly, isTrue);
       expect(lastApply(rig)!.wifiOnly, isTrue);
+    });
+
+    testWidgets('FR-83: a schedule change goes through the composition', (
+      t,
+    ) async {
+      final rig = SettingsRig();
+      var reapplies = 0;
+      await pumpSettings(
+        t,
+        rig,
+        extra: [
+          scheduleReapplyProvider.overrideWithValue(() async => reapplies++),
+        ],
+      );
+      await t.tap(find.widgetWithText(SwitchListTile, 'Wi-Fi only'));
+      await t.pumpAndSettle();
+      expect(reapplies, 1);
+      // The screen no longer calls the scheduler itself.
+      expect(rig.scheduler.applyCalls, isEmpty);
     });
 
     testWidgets(

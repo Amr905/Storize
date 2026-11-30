@@ -126,6 +126,8 @@ void main() {
     expect(blob.cookies['sessionid'], 'SECRET-SESSION');
     expect(rig.web.clears, greaterThanOrEqualTo(1));
     expect(rig.web.cookies, isEmpty);
+    // FR-83: the schedule is put back through the composition.
+    expect(rig.reapplies, 1);
     await t.pump(const Duration(seconds: 1));
     await t.pumpAndSettle();
     expect(rig.router.state.uri.path, '/setup');

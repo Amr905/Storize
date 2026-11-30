@@ -297,8 +297,11 @@ void main() {
         of: find.byType(ChoiceChip),
         matching: find.text(l10n.libPostsTab),
       );
-      await tester.ensureVisible(postsChip);
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        postsChip,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(postsChip);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(

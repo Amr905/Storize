@@ -104,6 +104,8 @@ final class HealthTarget {
     this.lastSuccessAt,
     this.lastOutcome,
     this.lastCode,
+    this.storyInterval,
+    this.cadence = CheckCadence.auto,
   });
 
   /// The target ID.
@@ -129,4 +131,11 @@ final class HealthTarget {
 
   /// Items saved today (UTC day) for this target.
   final int savedToday;
+
+  /// How often stories of this target are checked now (FR-83), or null when
+  /// stories are not tracked.
+  final Duration? storyInterval;
+
+  /// The check frequency choice of the target.
+  final CheckCadence cadence;
 }

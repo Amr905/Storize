@@ -22,7 +22,7 @@ void main() {
     );
     final db = StorizeDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 2);
+    await verifier.migrateAndValidate(db, 5);
 
     final repo = DriftTargetRepo(db);
     final t = (await repo.getByRemoteUserId(PlatformId.instagram, 'u-1'))!;
@@ -102,7 +102,7 @@ void main() {
     );
     final db = StorizeDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 4);
+    await verifier.migrateAndValidate(db, 5);
 
     final repo = DriftTargetRepo(db);
     final old = (await repo.getById(1))!;
@@ -125,8 +125,31 @@ void main() {
     expect(back.lastCheckCode, 'network');
   });
 
-  test('v4 to v5 keeps targets and adds profile history', () async {
-    final schema = await verifier.schemaAt(4);
+  test(
+    'v4 to v5 keeps targets and defaults the check frequency to auto',
+    () async {
+      final schema = await verifier.schemaAt(4);
+      schema.rawDatabase.execute(
+        'INSERT INTO target (id, platform, remote_user_id, username, '
+        'category, status, posts_watermark_at, added_at) VALUES (1, '
+        "'INSTAGRAM', 'u-1', 'old_user', 'PUBLIC', 'ACTIVE', 1000, 2000)",
+      );
+      final db = StorizeDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 5);
+
+      final repo = DriftTargetRepo(db);
+      final old = (await repo.getById(1))!;
+      expect(old.username, 'old_user');
+      expect(old.checkCadence, CheckCadence.auto);
+
+      await repo.update(old.copyWith(checkCadence: CheckCadence.rarely));
+      expect((await repo.getById(1))!.checkCadence, CheckCadence.rarely);
+    },
+  );
+
+  test('v5 to v6 keeps targets and adds profile history', () async {
+    final schema = await verifier.schemaAt(5);
     schema.rawDatabase.execute(
       'INSERT INTO target (id, platform, remote_user_id, username, category, '
       'status, posts_watermark_at, added_at) VALUES (1, '
@@ -134,7 +157,7 @@ void main() {
     );
     final db = StorizeDatabase(schema.newConnection());
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
 
     final repo = DriftProfileHistoryRepo(db);
     expect(await repo.latest(1), isNull);
@@ -153,9 +176,9 @@ void main() {
   });
 
   test('a fresh install has the profile history tables', () async {
-    final db = StorizeDatabase.forTesting(await verifier.startAt(5));
+    final db = StorizeDatabase.forTesting(await verifier.startAt(6));
     addTearDown(db.close);
-    await verifier.migrateAndValidate(db, 5);
+    await verifier.migrateAndValidate(db, 6);
     expect(await DriftProfileHistoryRepo(db).list(1), isEmpty);
   });
 

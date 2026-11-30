@@ -39,6 +39,7 @@ TaskRouter routerFor(AppComposition c) => TaskRouter(
     if (account == null) return TaskRouter.carryOverFloor;
     return c.governor.timeUntilAffordable(account.id);
   },
+  dueStories: c.runCheck.dueStoryCount,
   log: c.log,
   notifier: c.parts.notifications,
   activeTargets: (scope, targetId) async {

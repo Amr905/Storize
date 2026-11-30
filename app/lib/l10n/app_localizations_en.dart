@@ -2747,6 +2747,64 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String cadenceEveryMin(int minutes) {
+    return 'every $minutes min';
+  }
+
+  @override
+  String cadenceEveryHours(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'every $hours h',
+      one: 'every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tdtCheckFreqLabel => 'Check frequency';
+
+  @override
+  String tdtCheckFreqAutoValue(String every) {
+    return 'Auto · $every';
+  }
+
+  @override
+  String get tdtCheckFreqAuto => 'Auto';
+
+  @override
+  String get tdtCheckFreqAutoHint =>
+      'Checks more often when this account posts stories often, and less often when it is quiet.';
+
+  @override
+  String get tdtCheckFreqOften => 'Often';
+
+  @override
+  String get tdtCheckFreqOftenHint =>
+      'Every 15 minutes. Uses more of the Instagram request budget.';
+
+  @override
+  String get tdtCheckFreqNormal => 'Normal';
+
+  @override
+  String tdtCheckFreqNormalHint(String every) {
+    return 'Like your story check interval in Settings: $every.';
+  }
+
+  @override
+  String get tdtCheckFreqRarely => 'Rarely';
+
+  @override
+  String get tdtCheckFreqRarelyHint =>
+      'Every 6 hours. Good for accounts you rarely care about.';
+
+  @override
+  String hltLastSuccessEvery(String last, String every) {
+    return '$last · $every';
+  }
+
+  @override
   String get phTitle => 'Profile history';
 
   @override

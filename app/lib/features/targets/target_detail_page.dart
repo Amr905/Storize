@@ -11,9 +11,11 @@ import 'package:storize_app/features/library/library_tile.dart';
 import 'package:storize_app/features/preview/preview_page.dart';
 import 'package:storize_app/features/preview/preview_providers.dart';
 import 'package:storize_app/features/settings/settings_format.dart';
+import 'package:storize_app/features/settings/settings_providers.dart';
 import 'package:storize_app/features/targets/expiring_badge.dart';
 import 'package:storize_app/features/targets/profile_history_row.dart';
 import 'package:storize_app/features/targets/remove_target_dialog.dart';
+import 'package:storize_app/features/targets/target_detail_cadence.dart';
 import 'package:storize_app/features/targets/target_detail_providers.dart';
 import 'package:storize_app/features/targets/target_history_section.dart';
 import 'package:storize_app/features/targets/target_list_row.dart';
@@ -273,6 +275,17 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
             editTooltip: l10n.tdtEditNote,
             onEdit: () => unawaited(_editNote(target)),
           ),
+          if (target.trackStories && !pending)
+            _EditRow(
+              label: l10n.tdtCheckFreqLabel,
+              value: Text(
+                _cadenceValue(l10n, target),
+                key: const ValueKey('check-frequency-value'),
+                textAlign: TextAlign.end,
+              ),
+              editTooltip: l10n.tdtCheckFreqLabel,
+              onEdit: () => unawaited(_editCadence(target)),
+            ),
           _EditRow(
             label: l10n.tgtTrackLabel,
             value: Wrap(
@@ -549,6 +562,40 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
     if (picked == null || picked == target.category || !mounted) return;
     try {
       await ref.read(targetDetailActionsProvider).setCategory(target, picked);
+    } on Object {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.tgtUpdateFailed)));
+    }
+  }
+
+  String _cadenceValue(AppLocalizations l10n, Target target) {
+    if (target.checkCadence != CheckCadence.auto) {
+      return cadenceLabel(l10n, target.checkCadence);
+    }
+    final interval = ref.watch(targetStoryIntervalProvider(target.id)).value;
+    return interval == null
+        ? l10n.tdtCheckFreqAuto
+        : l10n.tdtCheckFreqAutoValue(cadenceEveryText(l10n, interval));
+  }
+
+  Future<void> _editCadence(Target target) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final globalMin =
+        ref.read(settingsStreamProvider).value?.storyIntervalMin ??
+        const AppSettings().storyIntervalMin;
+    final picked = await showModalBottomSheet<CheckCadence>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _CadenceSheet(
+        current: target.checkCadence,
+        autoEvery: ref.read(targetStoryIntervalProvider(target.id)).value,
+        normal: Duration(minutes: globalMin),
+      ),
+    );
+    if (picked == null || picked == target.checkCadence || !mounted) return;
+    try {
+      await ref.read(targetDetailActionsProvider).setCadence(target, picked);
     } on Object {
       if (!mounted) return;
       messenger.showSnackBar(SnackBar(content: Text(l10n.tgtUpdateFailed)));
@@ -930,6 +977,76 @@ class _CategorySheet extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CadenceSheet extends StatelessWidget {
+  const _CadenceSheet({
+    required this.current,
+    required this.autoEvery,
+    required this.normal,
+  });
+
+  final CheckCadence current;
+
+  /// What Auto picks now, when known.
+  final Duration? autoEvery;
+
+  /// The global story interval (what Normal means).
+  final Duration normal;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    String hint(CheckCadence c) => switch (c) {
+      CheckCadence.auto => l10n.tdtCheckFreqAutoHint,
+      CheckCadence.often => l10n.tdtCheckFreqOftenHint,
+      CheckCadence.normal => l10n.tdtCheckFreqNormalHint(
+        cadenceEveryText(l10n, normal),
+      ),
+      CheckCadence.rarely => l10n.tdtCheckFreqRarelyHint,
+    };
+    String title(CheckCadence c) => c == CheckCadence.auto && autoEvery != null
+        ? l10n.tdtCheckFreqAutoValue(cadenceEveryText(l10n, autoEvery!))
+        : cadenceLabel(l10n, c);
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                StorizeSpacing.screenMargin,
+                0,
+                StorizeSpacing.screenMargin,
+                StorizeSpacing.s8,
+              ),
+              child: Text(
+                l10n.tdtCheckFreqLabel,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            RadioGroup<CheckCadence>(
+              groupValue: current,
+              onChanged: (value) {
+                if (value != null) Navigator.of(context).pop(value);
+              },
+              child: Column(
+                children: [
+                  for (final c in CheckCadence.values)
+                    RadioListTile<CheckCadence>(
+                      value: c,
+                      title: Text(title(c)),
+                      subtitle: Text(hint(c)),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

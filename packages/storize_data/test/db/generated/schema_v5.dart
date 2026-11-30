@@ -386,6 +386,15 @@ class Target extends Table with TableInfo {
     requiredDuringInsert: false,
     $customConstraints: 'NULL',
   );
+  late final GeneratedColumn<String> checkCadence = GeneratedColumn<String>(
+    'check_cadence',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT \'AUTO\'',
+    defaultValue: const CustomExpression('\'AUTO\''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -420,6 +429,7 @@ class Target extends Table with TableInfo {
     lastSuccessAt,
     lastCheckOutcome,
     lastCheckCode,
+    checkCadence,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1154,163 +1164,6 @@ class GovernorLease extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class ProfileSnapshot extends Table with TableInfo {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  ProfileSnapshot(this.attachedDatabase, [this._alias]);
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL PRIMARY KEY AUTOINCREMENT',
-  );
-  late final GeneratedColumn<int> targetId = GeneratedColumn<int>(
-    'target_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES target(id)ON DELETE CASCADE',
-  );
-  late final GeneratedColumn<int> takenAt = GeneratedColumn<int>(
-    'taken_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
-    'display_name',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<String> biography = GeneratedColumn<String>(
-    'biography',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<String> externalUrl = GeneratedColumn<String>(
-    'external_url',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<String> picFileRef = GeneratedColumn<String>(
-    'pic_file_ref',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<String> picHash = GeneratedColumn<String>(
-    'pic_hash',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  late final GeneratedColumn<String> picKey = GeneratedColumn<String>(
-    'pic_key',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    $customConstraints: 'NULL',
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    targetId,
-    takenAt,
-    displayName,
-    biography,
-    externalUrl,
-    picFileRef,
-    picHash,
-    picKey,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'profile_snapshot';
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
-  }
-
-  @override
-  ProfileSnapshot createAlias(String alias) {
-    return ProfileSnapshot(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
-}
-
-class ProfileCheck extends Table with TableInfo {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  ProfileCheck(this.attachedDatabase, [this._alias]);
-  late final GeneratedColumn<int> targetId = GeneratedColumn<int>(
-    'target_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    $customConstraints: 'NOT NULL REFERENCES target(id)ON DELETE CASCADE',
-  );
-  late final GeneratedColumn<int> nextDueAt = GeneratedColumn<int>(
-    'next_due_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  @override
-  List<GeneratedColumn> get $columns => [targetId, nextDueAt];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'profile_check';
-  @override
-  Set<GeneratedColumn> get $primaryKey => {targetId};
-  @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
-  }
-
-  @override
-  ProfileCheck createAlias(String alias) {
-    return ProfileCheck(attachedDatabase, alias);
-  }
-
-  @override
-  List<String> get customConstraints => const ['PRIMARY KEY(target_id)'];
-  @override
-  bool get dontWriteConstraints => true;
-}
-
 class DatabaseAtV5 extends GeneratedDatabase {
   DatabaseAtV5(QueryExecutor e) : super(e);
   late final LoginAccount loginAccount = LoginAccount(this);
@@ -1320,8 +1173,6 @@ class DatabaseAtV5 extends GeneratedDatabase {
   late final CheckRun checkRun = CheckRun(this);
   late final ActivityEvent activityEvent = ActivityEvent(this);
   late final GovernorLease governorLease = GovernorLease(this);
-  late final ProfileSnapshot profileSnapshot = ProfileSnapshot(this);
-  late final ProfileCheck profileCheck = ProfileCheck(this);
   late final Index idxTargetStatus = Index(
     'idx_target_status',
     'CREATE INDEX idx_target_status ON target (status)',
@@ -1346,10 +1197,6 @@ class DatabaseAtV5 extends GeneratedDatabase {
     'idx_activity_event_at',
     'CREATE INDEX idx_activity_event_at ON activity_event (at DESC)',
   );
-  late final Index idxProfileSnapshotTargetTakenAt = Index(
-    'idx_profile_snapshot_target_taken_at',
-    'CREATE INDEX idx_profile_snapshot_target_taken_at ON profile_snapshot (target_id, taken_at DESC)',
-  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1362,15 +1209,12 @@ class DatabaseAtV5 extends GeneratedDatabase {
     checkRun,
     activityEvent,
     governorLease,
-    profileSnapshot,
-    profileCheck,
     idxTargetStatus,
     idxContentKindPostedAt,
     idxContentTargetKindPostedAt,
     idxMediaFileStatus,
     idxCheckRunScopeStartedAt,
     idxActivityEventAt,
-    idxProfileSnapshotTargetTakenAt,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1408,20 +1252,6 @@ class DatabaseAtV5 extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('activity_event', kind: UpdateKind.update)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'target',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('profile_snapshot', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'target',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('profile_check', kind: UpdateKind.delete)],
     ),
   ]);
   @override

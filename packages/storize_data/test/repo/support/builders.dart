@@ -58,6 +58,7 @@ Target aFullTarget({int? loginAccountId}) => Target(
   lastPostsCheckAt: at(4),
   lastNewStoryAt: at(5),
   lastNewPostAt: at(6),
+  checkCadence: CheckCadence.rarely,
 );
 
 Content aContent(
