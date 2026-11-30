@@ -2803,4 +2803,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String hltLastSuccessEvery(String last, String every) {
     return '$last · $every';
   }
+
+  @override
+  String get playStoriesTooltip => 'Play stories';
+
+  @override
+  String get playAllStoriesTooltip => 'Play all stories';
+
+  @override
+  String get playDayStoriesTooltip => 'Play that day\'s stories';
+
+  @override
+  String get playEmptyTitle => 'No saved stories to play';
+
+  @override
+  String get playEmptyBody => 'Stories you save will show up here.';
+
+  @override
+  String get playPaused => 'Paused';
+
+  @override
+  String get playNext => 'Next story';
+
+  @override
+  String get playPrevious => 'Previous story';
+
+  @override
+  String playSegments(int current, int total) {
+    return 'Story $current of $total';
+  }
+
+  @override
+  String get libViewCalendarTooltip => 'Calendar view';
+
+  @override
+  String get libViewGridTooltip => 'Grid view';
+
+  @override
+  String get calPreviousMonth => 'Previous month';
+
+  @override
+  String get calNextMonth => 'Next month';
+
+  @override
+  String get calEmptyMonth => 'Nothing saved this month';
+
+  @override
+  String get calLegendStories => 'Stories';
+
+  @override
+  String get calLegendPosts => 'Posts';
+
+  @override
+  String calDayLabel(String date, int stories, int posts) {
+    String _temp0 = intl.Intl.pluralLogic(
+      stories,
+      locale: localeName,
+      other: '$stories stories',
+      one: '1 story',
+      zero: 'no stories',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      posts,
+      locale: localeName,
+      other: '$posts posts',
+      one: '1 post',
+      zero: 'no posts',
+    );
+    return '$date: $_temp0, $_temp1';
+  }
+
+  @override
+  String calDayNothing(String date) {
+    return '$date: nothing saved';
+  }
 }

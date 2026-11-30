@@ -19,6 +19,7 @@ import 'package:storize_app/features/targets/target_detail_providers.dart';
 import 'package:storize_app/features/targets/target_history_section.dart';
 import 'package:storize_app/features/targets/target_list_row.dart';
 import 'package:storize_app/features/targets/targets_providers.dart';
+import 'package:storize_app/features/viewer/play_stories_button.dart';
 import 'package:storize_app/l10n/app_localizations.dart';
 import 'package:storize_app/router/routes.dart';
 import 'package:storize_app/ui/ui.dart';
@@ -142,6 +143,7 @@ class _TargetDetailPageState extends ConsumerState<TargetDetailPage> {
       appBar: AppBar(
         title: Text('@${target.username}'),
         actions: [
+          PlayStoriesButton(targetId: target.id),
           PopupMenuButton<_MenuAction>(
             tooltip: l10n.tdtMenuTooltip,
             onSelected: (action) {
@@ -856,10 +858,7 @@ class _StatusCard extends StatelessWidget {
                           ?.copyWith(color: tone.onContainer),
                     ),
                     if (actions.isNotEmpty)
-                      Wrap(
-                        spacing: StorizeSpacing.s8,
-                        children: actions,
-                      ),
+                      Wrap(spacing: StorizeSpacing.s8, children: actions),
                   ],
                 ),
               ),

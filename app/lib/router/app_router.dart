@@ -16,6 +16,8 @@ import 'package:storize_app/features/targets/add_target_page.dart';
 import 'package:storize_app/features/targets/target_detail_page.dart';
 import 'package:storize_app/features/targets/targets_page.dart';
 import 'package:storize_app/features/viewer/post_viewer_page.dart';
+import 'package:storize_app/features/viewer/story_player_page.dart';
+import 'package:storize_app/features/viewer/story_providers.dart';
 import 'package:storize_app/features/viewer/story_viewer_page.dart';
 import 'package:storize_app/router/app_shell.dart';
 import 'package:storize_app/router/deep_link.dart';
@@ -99,6 +101,13 @@ GoRouter createRouter({
         builder: (_, _) => const LockPage(),
       ),
       // Full-screen pages above the tab shell.
+      GoRoute(
+        path: Routes.storyPlayerPath,
+        name: Routes.storyPlayer,
+        builder: (_, state) => StoryPlayerPage(
+          query: StoryPlayQuery.fromQuery(state.uri.queryParameters),
+        ),
+      ),
       GoRoute(
         path: '/story/:contentId',
         name: Routes.storyViewer,

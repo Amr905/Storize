@@ -22,6 +22,10 @@ class StoryMediaView extends ConsumerStatefulWidget {
     required this.onNext,
     required this.onRemove,
     required this.onProgress,
+    this.playMode = false,
+    this.onHoldStart,
+    this.onHoldEnd,
+    this.onUnplayable,
     super.key,
   });
 
@@ -46,6 +50,18 @@ class StoryMediaView extends ConsumerStatefulWidget {
   /// Playback fraction (0 to 1) of the current story, for the position bar.
   final ValueChanged<double> onProgress;
 
+  /// Play mode (FR-87): tap zones are thirds and videos have no scrubber.
+  final bool playMode;
+
+  /// A long press began (play mode pauses).
+  final VoidCallback? onHoldStart;
+
+  /// The long press ended or was cancelled (play mode resumes).
+  final VoidCallback? onHoldEnd;
+
+  /// The file is missing or the video cannot be opened.
+  final VoidCallback? onUnplayable;
+
   @override
   ConsumerState<StoryMediaView> createState() => _StoryMediaViewState();
 }
@@ -54,14 +70,18 @@ class _StoryMediaViewState extends ConsumerState<StoryMediaView> {
   /// The video could not be opened.
   bool _videoFailed = false;
 
+  /// [StoryMediaView.onUnplayable] was called once.
+  bool _reportedBroken = false;
+
   MediaFile? get _media =>
       widget.item.media.isEmpty ? null : widget.item.media.first;
 
   void _onTapUp(TapUpDetails d, double width) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final x = d.localPosition.dx;
-    final startEdge = x < width * 0.3;
-    final endEdge = x > width * 0.7;
+    final zone = widget.playMode ? 1 / 3 : 0.3;
+    final startEdge = x < width * zone;
+    final endEdge = x > width * (1 - zone);
     if (!startEdge && !endEdge) return;
     final previous = rtl ? endEdge : startEdge;
     if (previous) {
@@ -101,6 +121,7 @@ class _StoryMediaViewState extends ConsumerState<StoryMediaView> {
               active: widget.active,
               muted: widget.muted,
               onProgress: widget.onProgress,
+              showControls: !widget.playMode,
               onFailed: () {
                 if (mounted) setState(() => _videoFailed = true);
               },
@@ -115,6 +136,13 @@ class _StoryMediaViewState extends ConsumerState<StoryMediaView> {
       builder: (context, constraints) => GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapUp: (d) => _onTapUp(d, constraints.maxWidth),
+        onLongPressStart: widget.onHoldStart == null
+            ? null
+            : (_) => widget.onHoldStart!(),
+        onLongPressEnd: widget.onHoldEnd == null
+            ? null
+            : (_) => widget.onHoldEnd!(),
+        onLongPressCancel: widget.onHoldEnd,
         child: ColoredBox(
           color: scheme.scrim,
           child: SizedBox.expand(child: body),
@@ -128,6 +156,14 @@ class _StoryMediaViewState extends ConsumerState<StoryMediaView> {
   );
 
   Widget _brokenView(String title, String body) {
+    if (widget.onUnplayable != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_reportedBroken) {
+          _reportedBroken = true;
+          widget.onUnplayable!();
+        }
+      });
+    }
     final l10n = AppLocalizations.of(context);
     final colors = StorizeColors.of(context);
     final text = Theme.of(context).textTheme;
@@ -190,8 +226,11 @@ class _StoryVideo extends ConsumerStatefulWidget {
     required this.muted,
     required this.onProgress,
     required this.onFailed,
+    required this.showControls,
     super.key,
   });
+
+  final bool showControls;
 
   final String contentUri;
   final bool active;
@@ -286,58 +325,62 @@ class _StoryVideoState extends ConsumerState<_StoryVideo> {
             ),
           ),
         ),
-        PositionedDirectional(
-          start: 0,
-          end: 0,
-          bottom: 0,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: StorizeSpacing.s8,
-            ),
-            child: Row(
-              children: [
-                IconButton(
-                  constraints: const BoxConstraints(
-                    minWidth: StorizeSpacing.minTouchTarget,
-                    minHeight: StorizeSpacing.minTouchTarget,
+        if (widget.showControls)
+          PositionedDirectional(
+            start: 0,
+            end: 0,
+            bottom: 0,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: StorizeSpacing.s8,
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    constraints: const BoxConstraints(
+                      minWidth: StorizeSpacing.minTouchTarget,
+                      minHeight: StorizeSpacing.minTouchTarget,
+                    ),
+                    tooltip: v.playing ? l10n.storyPause : l10n.storyPlay,
+                    color: colors.onMediaScrim,
+                    icon: Icon(
+                      v.playing
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                    onPressed: () =>
+                        v.playing ? _player.pause() : _player.play(),
                   ),
-                  tooltip: v.playing ? l10n.storyPause : l10n.storyPlay,
-                  color: colors.onMediaScrim,
-                  icon: Icon(
-                    v.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  Text(
+                    _clock(v.position),
+                    style: TextStyle(color: colors.onMediaScrim),
                   ),
-                  onPressed: () => v.playing ? _player.pause() : _player.play(),
-                ),
-                Text(
-                  _clock(v.position),
-                  style: TextStyle(color: colors.onMediaScrim),
-                ),
-                Expanded(
-                  child: Semantics(
-                    label: l10n.storyScrubber,
-                    child: Slider(
-                      min: 0,
-                      max: durationMs == 0 ? 1 : durationMs.toDouble(),
-                      value: sliderValue,
-                      activeColor: colors.onMediaScrim,
-                      onChanged: (x) => setState(() => _dragMs = x),
-                      onChangeEnd: (x) {
-                        setState(() => _dragMs = null);
-                        unawaited(
-                          _player.seekTo(Duration(milliseconds: x.round())),
-                        );
-                      },
+                  Expanded(
+                    child: Semantics(
+                      label: l10n.storyScrubber,
+                      child: Slider(
+                        min: 0,
+                        max: durationMs == 0 ? 1 : durationMs.toDouble(),
+                        value: sliderValue,
+                        activeColor: colors.onMediaScrim,
+                        onChanged: (x) => setState(() => _dragMs = x),
+                        onChangeEnd: (x) {
+                          setState(() => _dragMs = null);
+                          unawaited(
+                            _player.seekTo(Duration(milliseconds: x.round())),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  _clock(v.duration),
-                  style: TextStyle(color: colors.onMediaScrim),
-                ),
-              ],
+                  Text(
+                    _clock(v.duration),
+                    style: TextStyle(color: colors.onMediaScrim),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }
