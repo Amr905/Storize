@@ -44,6 +44,9 @@ class SettingsRig {
   /// Stored content and media.
   late final FakeContentRepo content;
 
+  /// Per-account storage queries and windows (FR-85).
+  late final FakeStorageRepo storageRepo = FakeStorageRepo(content);
+
   /// Activity events (rate-limit count on S-13).
   late final FakeActivityRepo activity;
 
@@ -77,6 +80,7 @@ class SettingsRig {
     ...lock.overridesWith(settingsRepo: settingsRepo),
     targetRepoProvider.overrideWithValue(targets),
     contentRepoProvider.overrideWithValue(content),
+    storageRepoProvider.overrideWithValue(storageRepo),
     accountRepoProvider.overrideWithValue(accounts),
     sessionStoreProvider.overrideWithValue(sessions),
     activityRepoProvider.overrideWithValue(activity),
@@ -161,7 +165,7 @@ Future<GoRouter> pumpSettings(
   WidgetTester tester,
   SettingsRig rig, {
   Brightness brightness = Brightness.light,
-  Size size = const Size(400, 1700),
+  Size size = const Size(400, 1800),
   SettingsSection? section,
   List<Override> extra = const [],
 }) async {

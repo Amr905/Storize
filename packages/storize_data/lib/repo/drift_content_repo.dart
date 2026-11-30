@@ -272,7 +272,11 @@ MediaFile _toMediaFile(MediaFileRow r) => MediaFile(
   durationMs: r.durationMs,
   sizeBytes: r.sizeBytes,
   downloadedAt: r.downloadedAt,
+  contentHash: r.contentHash,
 );
+
+/// The domain media file of a stored row (shared with the storage repo).
+MediaFile mediaFileFromRow(MediaFileRow r) => _toMediaFile(r);
 
 /// Every column except `id`, which stays absent.
 ContentsCompanion _toContentCompanion(Content c) => ContentsCompanion(
@@ -313,4 +317,9 @@ MediaFilesCompanion _toMediaCompanion(MediaFile m, {int? contentId}) =>
       durationMs: Value(m.durationMs),
       sizeBytes: Value(m.sizeBytes),
       downloadedAt: Value(m.downloadedAt),
+      // Never cleared by an update: a stale copy without the hash must not
+      // erase it (the duplicate scan fills it in again at worst).
+      contentHash: m.contentHash == null
+          ? const Value.absent()
+          : Value(m.contentHash),
     );

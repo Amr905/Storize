@@ -2394,12 +2394,418 @@ i1.GeneratedColumn<int> _column_93(String aliasedName) =>
       type: i1.DriftSqlType.int,
       $customConstraints: 'NOT NULL',
     );
+
+final class Schema7 extends i0.VersionedSchema {
+  Schema7({required super.database}) : super(version: 7);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    loginAccount,
+    target,
+    content,
+    mediaFile,
+    checkRun,
+    activityEvent,
+    governorLease,
+    profileSnapshot,
+    profileCheck,
+    idxTargetStatus,
+    idxContentKindPostedAt,
+    idxContentTargetKindPostedAt,
+    idxMediaFileStatus,
+    idxMediaFileContentHash,
+    idxCheckRunScopeStartedAt,
+    idxActivityEventAt,
+    idxProfileSnapshotTargetTakenAt,
+  ];
+  late final Shape0 loginAccount = Shape0(
+    source: i0.VersionedTable(
+      entityName: 'login_account',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_7,
+        _column_8,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape12 target = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'target',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'UNIQUE(platform, remote_user_id)',
+        'CHECK(track_stories + track_posts + track_reels >= 1)',
+      ],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_9,
+        _column_3,
+        _column_10,
+        _column_11,
+        _column_12,
+        _column_13,
+        _column_4,
+        _column_5,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_17,
+        _column_18,
+        _column_19,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+        _column_25,
+        _column_26,
+        _column_27,
+        _column_28,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+        _column_7,
+        _column_84,
+        _column_85,
+        _column_86,
+        _column_94,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape7 content = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'content',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['UNIQUE(target_id, kind, remote_id)'],
+      columns: [
+        _column_0,
+        _column_33,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_82,
+        _column_83,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_44,
+        _column_4,
+        _column_45,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape13 mediaFile = Shape13(
+    source: i0.VersionedTable(
+      entityName: 'media_file',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['UNIQUE(content_id, slide_index)'],
+      columns: [
+        _column_0,
+        _column_46,
+        _column_47,
+        _column_48,
+        _column_49,
+        _column_4,
+        _column_50,
+        _column_51,
+        _column_52,
+        _column_10,
+        _column_53,
+        _column_54,
+        _column_55,
+        _column_56,
+        _column_57,
+        _column_58,
+        _column_95,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 checkRun = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'check_run',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['CHECK(scope IN (\'STORIES\', \'POSTS\'))'],
+      columns: [
+        _column_0,
+        _column_59,
+        _column_60,
+        _column_61,
+        _column_62,
+        _column_63,
+        _column_64,
+        _column_65,
+        _column_66,
+        _column_67,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 activityEvent = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'activity_event',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_68,
+        _column_69,
+        _column_70,
+        _column_71,
+        _column_72,
+        _column_73,
+        _column_74,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape6 governorLease = Shape6(
+    source: i0.VersionedTable(
+      entityName: 'governor_lease',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(login_account_id)'],
+      columns: [
+        _column_75,
+        _column_76,
+        _column_77,
+        _column_78,
+        _column_79,
+        _column_80,
+        _column_81,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 profileSnapshot = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'profile_snapshot',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_33,
+        _column_87,
+        _column_10,
+        _column_88,
+        _column_89,
+        _column_90,
+        _column_91,
+        _column_92,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 profileCheck = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'profile_check',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['PRIMARY KEY(target_id)'],
+      columns: [_column_33, _column_93],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index idxTargetStatus = i1.Index(
+    'idx_target_status',
+    'CREATE INDEX idx_target_status ON target (status)',
+  );
+  final i1.Index idxContentKindPostedAt = i1.Index(
+    'idx_content_kind_posted_at',
+    'CREATE INDEX idx_content_kind_posted_at ON content (kind, posted_at DESC)',
+  );
+  final i1.Index idxContentTargetKindPostedAt = i1.Index(
+    'idx_content_target_kind_posted_at',
+    'CREATE INDEX idx_content_target_kind_posted_at ON content (target_id, kind, posted_at DESC)',
+  );
+  final i1.Index idxMediaFileStatus = i1.Index(
+    'idx_media_file_status',
+    'CREATE INDEX idx_media_file_status ON media_file (status)',
+  );
+  final i1.Index idxMediaFileContentHash = i1.Index(
+    'idx_media_file_content_hash',
+    'CREATE INDEX idx_media_file_content_hash ON media_file (content_hash)',
+  );
+  final i1.Index idxCheckRunScopeStartedAt = i1.Index(
+    'idx_check_run_scope_started_at',
+    'CREATE INDEX idx_check_run_scope_started_at ON check_run (scope, started_at)',
+  );
+  final i1.Index idxActivityEventAt = i1.Index(
+    'idx_activity_event_at',
+    'CREATE INDEX idx_activity_event_at ON activity_event (at DESC)',
+  );
+  final i1.Index idxProfileSnapshotTargetTakenAt = i1.Index(
+    'idx_profile_snapshot_target_taken_at',
+    'CREATE INDEX idx_profile_snapshot_target_taken_at ON profile_snapshot (target_id, taken_at DESC)',
+  );
+}
+
+class Shape12 extends i0.VersionedTable {
+  Shape12({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get platform =>
+      columnsByName['platform']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get remoteUserId =>
+      columnsByName['remote_user_id']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get username =>
+      columnsByName['username']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get displayName =>
+      columnsByName['display_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get avatarPath =>
+      columnsByName['avatar_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get category =>
+      columnsByName['category']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get note =>
+      columnsByName['note']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get status =>
+      columnsByName['status']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get statusReason =>
+      columnsByName['status_reason']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get isPrivate =>
+      columnsByName['is_private']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get trackStories =>
+      columnsByName['track_stories']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get trackPosts =>
+      columnsByName['track_posts']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get trackReels =>
+      columnsByName['track_reels']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get postsWatermarkAt =>
+      columnsByName['posts_watermark_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get loginAccountId =>
+      columnsByName['login_account_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get addedAt =>
+      columnsByName['added_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastStoriesCheckAt =>
+      columnsByName['last_stories_check_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastPostsCheckAt =>
+      columnsByName['last_posts_check_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastNewStoryAt =>
+      columnsByName['last_new_story_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastNewPostAt =>
+      columnsByName['last_new_post_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get historyRange =>
+      columnsByName['history_range']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get historySince =>
+      columnsByName['history_since']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get historyState =>
+      columnsByName['history_state']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get historyCursor =>
+      columnsByName['history_cursor']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get historyFetched =>
+      columnsByName['history_fetched']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get historyOldestSeenAt =>
+      columnsByName['history_oldest_seen_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get historyUpdatedAt =>
+      columnsByName['history_updated_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get highlightsEnabled =>
+      columnsByName['highlights_enabled']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get lastSuccessAt =>
+      columnsByName['last_success_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get lastCheckOutcome =>
+      columnsByName['last_check_outcome']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get lastCheckCode =>
+      columnsByName['last_check_code']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get checkCadence =>
+      columnsByName['check_cadence']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get retentionDays =>
+      columnsByName['retention_days']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<int> _column_94(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'retention_days',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL',
+    );
+
+class Shape13 extends i0.VersionedTable {
+  Shape13({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get contentId =>
+      columnsByName['content_id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get slideIndex =>
+      columnsByName['slide_index']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get mediaType =>
+      columnsByName['media_type']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get sourceUrl =>
+      columnsByName['source_url']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get status =>
+      columnsByName['status']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get attempts =>
+      columnsByName['attempts']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get contentUri =>
+      columnsByName['content_uri']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get relativePath =>
+      columnsByName['relative_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get displayName =>
+      columnsByName['display_name']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<String> get thumbPath =>
+      columnsByName['thumb_path']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get width =>
+      columnsByName['width']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get height =>
+      columnsByName['height']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get durationMs =>
+      columnsByName['duration_ms']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get sizeBytes =>
+      columnsByName['size_bytes']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<int> get downloadedAt =>
+      columnsByName['downloaded_at']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get contentHash =>
+      columnsByName['content_hash']! as i1.GeneratedColumn<String>;
+}
+
+i1.GeneratedColumn<String> _column_95(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'content_hash',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NULL',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -2428,6 +2834,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from5To6(migrator, schema);
         return 6;
+      case 6:
+        final schema = Schema7(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from6To7(migrator, schema);
+        return 7;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -2440,6 +2851,7 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
   required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
+  required Future<void> Function(i1.Migrator m, Schema7 schema) from6To7,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
@@ -2447,5 +2859,6 @@ i1.OnUpgrade stepByStep({
     from3To4: from3To4,
     from4To5: from4To5,
     from5To6: from5To6,
+    from6To7: from6To7,
   ),
 );

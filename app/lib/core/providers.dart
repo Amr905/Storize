@@ -30,6 +30,14 @@ final contentRepoProvider = Provider<ContentRepo>(
   (ref) => _unwired('contentRepoProvider'),
 );
 
+/// [StorageRepo]: space per account, per-account retention, hashes (FR-85).
+final storageRepoProvider = Provider<StorageRepo>(
+  (ref) => _unwired('storageRepoProvider'),
+);
+
+/// [ContentHasher] for the duplicate scan. Null in tests that do not hash.
+final contentHasherProvider = Provider<ContentHasher?>((ref) => null);
+
 /// [AccountRepo].
 final accountRepoProvider = Provider<AccountRepo>(
   (ref) => _unwired('accountRepoProvider'),

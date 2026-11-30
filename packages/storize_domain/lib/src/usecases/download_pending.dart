@@ -11,6 +11,7 @@ import 'package:storize_domain/src/entities/media_file.dart';
 import 'package:storize_domain/src/entities/target.dart';
 import 'package:storize_domain/src/exceptions.dart';
 import 'package:storize_domain/src/ports/clock.dart';
+import 'package:storize_domain/src/ports/content_hasher.dart';
 import 'package:storize_domain/src/ports/content_platform.dart';
 import 'package:storize_domain/src/ports/gallery_store.dart';
 import 'package:storize_domain/src/ports/media_cache.dart';
@@ -312,6 +313,7 @@ final class DownloadPending {
     StorageTargetResolver? storageTarget,
     ThumbnailService? thumbnails,
     ThumbnailUrlResolver? thumbnailUrl,
+    ContentHasher? hasher,
     String? holder,
     this.budget = const Duration(minutes: 8),
   }) : _content = content,
@@ -329,7 +331,8 @@ final class DownloadPending {
        _find = findExisting,
        _storageTarget = storageTarget,
        _thumbnails = thumbnails,
-       _thumbnailUrl = thumbnailUrl;
+       _thumbnailUrl = thumbnailUrl,
+       _hasher = hasher;
 
   /// The default time budget of a run (TECH_SPEC §1, "10-minute rule").
   final Duration budget;
@@ -353,6 +356,7 @@ final class DownloadPending {
   final GovernorLeaseRepo _leases;
   final ThumbnailService? _thumbnails;
   final ThumbnailUrlResolver? _thumbnailUrl;
+  final ContentHasher? _hasher;
   final String _holder;
 
   /// The reserved lease key of the whole downloads run (`-1` is another
@@ -639,7 +643,7 @@ final class DownloadPending {
     // Adopt a file a killed run saved but did not record (NFR-7).
     final adopted = await _adopt(file, relativeDir, name);
     if (adopted != null) {
-      await _markDone(file, adopted, content, s, track);
+      await _markDone(file, adopted, content, s, track, null);
       return const _Ok();
     }
 
@@ -677,6 +681,8 @@ final class DownloadPending {
       return const _Fail('empty_file');
     }
     final path = await _cache.completedPath(file.id);
+    // Streamed from the finished `.part`: the saved file has the same bytes.
+    final hash = await _hashOf(path);
     final saved = await _gallery.save(
       sourcePath: path,
       relativeDir: relativeDir,
@@ -684,8 +690,20 @@ final class DownloadPending {
       mime: photo ? 'image/jpeg' : 'video/mp4',
       target: await _target(),
     );
-    await _markDone(file, saved, content, s, track);
+    await _markDone(file, saved, content, s, track, hash);
     return const _Ok();
+  }
+
+  /// The content hash of the file at [path] (FR-85), or null. A failure never
+  /// fails the download: the duplicate scan hashes the file later.
+  Future<String?> _hashOf(String path) async {
+    final hasher = _hasher;
+    if (hasher == null) return null;
+    try {
+      return await hasher.hashPath(path);
+    } on Object {
+      return null;
+    }
   }
 
   /// The storage for the next file. A failing setting read means the default
@@ -762,8 +780,10 @@ final class DownloadPending {
     Content content,
     _RunState s,
     void Function(MediaFile) track,
+    String? hash,
   ) async {
     final done = file.copyWith(
+      contentHash: hash,
       status: MediaFileStatus.done,
       contentUri: saved.uri,
       relativePath: saved.relativePath,

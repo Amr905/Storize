@@ -940,6 +940,17 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant('AUTO'),
   ).withConverter<CheckCadence>($TargetsTable.$convertercheckCadence);
+  static const VerificationMeta _retentionDaysMeta = const VerificationMeta(
+    'retentionDays',
+  );
+  @override
+  late final GeneratedColumn<int> retentionDays = GeneratedColumn<int>(
+    'retention_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -975,6 +986,7 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
     lastCheckOutcome,
     lastCheckCode,
     checkCadence,
+    retentionDays,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1109,6 +1121,15 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
         lastCheckCode.isAcceptableOrUnknown(
           data['last_check_code']!,
           _lastCheckCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('retention_days')) {
+      context.handle(
+        _retentionDaysMeta,
+        retentionDays.isAcceptableOrUnknown(
+          data['retention_days']!,
+          _retentionDaysMeta,
         ),
       );
     }
@@ -1291,6 +1312,10 @@ class $TargetsTable extends Targets with TableInfo<$TargetsTable, TargetRow> {
           data['${effectivePrefix}check_cadence'],
         )!,
       ),
+      retentionDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}retention_days'],
+      ),
     );
   }
 
@@ -1389,6 +1414,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
   final TargetCheckOutcome? lastCheckOutcome;
   final String? lastCheckCode;
   final CheckCadence checkCadence;
+  final int? retentionDays;
   const TargetRow({
     required this.id,
     required this.platform,
@@ -1423,6 +1449,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     this.lastCheckOutcome,
     this.lastCheckCode,
     required this.checkCadence,
+    this.retentionDays,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1542,6 +1569,9 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
         $TargetsTable.$convertercheckCadence.toSql(checkCadence),
       );
     }
+    if (!nullToAbsent || retentionDays != null) {
+      map['retention_days'] = Variable<int>(retentionDays);
+    }
     return map;
   }
 
@@ -1610,6 +1640,9 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
           ? const Value.absent()
           : Value(lastCheckCode),
       checkCadence: Value(checkCadence),
+      retentionDays: retentionDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(retentionDays),
     );
   }
 
@@ -1662,6 +1695,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
       ),
       lastCheckCode: serializer.fromJson<String?>(json['lastCheckCode']),
       checkCadence: serializer.fromJson<CheckCadence>(json['checkCadence']),
+      retentionDays: serializer.fromJson<int?>(json['retentionDays']),
     );
   }
   @override
@@ -1703,6 +1737,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
       ),
       'lastCheckCode': serializer.toJson<String?>(lastCheckCode),
       'checkCadence': serializer.toJson<CheckCadence>(checkCadence),
+      'retentionDays': serializer.toJson<int?>(retentionDays),
     };
   }
 
@@ -1740,6 +1775,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     Value<TargetCheckOutcome?> lastCheckOutcome = const Value.absent(),
     Value<String?> lastCheckCode = const Value.absent(),
     CheckCadence? checkCadence,
+    Value<int?> retentionDays = const Value.absent(),
   }) => TargetRow(
     id: id ?? this.id,
     platform: platform ?? this.platform,
@@ -1796,6 +1832,9 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
         ? lastCheckCode.value
         : this.lastCheckCode,
     checkCadence: checkCadence ?? this.checkCadence,
+    retentionDays: retentionDays.present
+        ? retentionDays.value
+        : this.retentionDays,
   );
   TargetRow copyWithCompanion(TargetsCompanion data) {
     return TargetRow(
@@ -1882,6 +1921,9 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
       checkCadence: data.checkCadence.present
           ? data.checkCadence.value
           : this.checkCadence,
+      retentionDays: data.retentionDays.present
+          ? data.retentionDays.value
+          : this.retentionDays,
     );
   }
 
@@ -1920,7 +1962,8 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
           ..write('lastSuccessAt: $lastSuccessAt, ')
           ..write('lastCheckOutcome: $lastCheckOutcome, ')
           ..write('lastCheckCode: $lastCheckCode, ')
-          ..write('checkCadence: $checkCadence')
+          ..write('checkCadence: $checkCadence, ')
+          ..write('retentionDays: $retentionDays')
           ..write(')'))
         .toString();
   }
@@ -1960,6 +2003,7 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
     lastCheckOutcome,
     lastCheckCode,
     checkCadence,
+    retentionDays,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -1997,7 +2041,8 @@ class TargetRow extends DataClass implements Insertable<TargetRow> {
           other.lastSuccessAt == this.lastSuccessAt &&
           other.lastCheckOutcome == this.lastCheckOutcome &&
           other.lastCheckCode == this.lastCheckCode &&
-          other.checkCadence == this.checkCadence);
+          other.checkCadence == this.checkCadence &&
+          other.retentionDays == this.retentionDays);
 }
 
 class TargetsCompanion extends UpdateCompanion<TargetRow> {
@@ -2034,6 +2079,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
   final Value<TargetCheckOutcome?> lastCheckOutcome;
   final Value<String?> lastCheckCode;
   final Value<CheckCadence> checkCadence;
+  final Value<int?> retentionDays;
   const TargetsCompanion({
     this.id = const Value.absent(),
     this.platform = const Value.absent(),
@@ -2068,6 +2114,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     this.lastCheckOutcome = const Value.absent(),
     this.lastCheckCode = const Value.absent(),
     this.checkCadence = const Value.absent(),
+    this.retentionDays = const Value.absent(),
   });
   TargetsCompanion.insert({
     this.id = const Value.absent(),
@@ -2103,6 +2150,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     this.lastCheckOutcome = const Value.absent(),
     this.lastCheckCode = const Value.absent(),
     this.checkCadence = const Value.absent(),
+    this.retentionDays = const Value.absent(),
   }) : platform = Value(platform),
        remoteUserId = Value(remoteUserId),
        username = Value(username),
@@ -2144,6 +2192,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     Expression<String>? lastCheckOutcome,
     Expression<String>? lastCheckCode,
     Expression<String>? checkCadence,
+    Expression<int>? retentionDays,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2181,6 +2230,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
       if (lastCheckOutcome != null) 'last_check_outcome': lastCheckOutcome,
       if (lastCheckCode != null) 'last_check_code': lastCheckCode,
       if (checkCadence != null) 'check_cadence': checkCadence,
+      if (retentionDays != null) 'retention_days': retentionDays,
     });
   }
 
@@ -2218,6 +2268,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
     Value<TargetCheckOutcome?>? lastCheckOutcome,
     Value<String?>? lastCheckCode,
     Value<CheckCadence>? checkCadence,
+    Value<int?>? retentionDays,
   }) {
     return TargetsCompanion(
       id: id ?? this.id,
@@ -2253,6 +2304,7 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
       lastCheckOutcome: lastCheckOutcome ?? this.lastCheckOutcome,
       lastCheckCode: lastCheckCode ?? this.lastCheckCode,
       checkCadence: checkCadence ?? this.checkCadence,
+      retentionDays: retentionDays ?? this.retentionDays,
     );
   }
 
@@ -2396,6 +2448,9 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
         $TargetsTable.$convertercheckCadence.toSql(checkCadence.value),
       );
     }
+    if (retentionDays.present) {
+      map['retention_days'] = Variable<int>(retentionDays.value);
+    }
     return map;
   }
 
@@ -2434,7 +2489,8 @@ class TargetsCompanion extends UpdateCompanion<TargetRow> {
           ..write('lastSuccessAt: $lastSuccessAt, ')
           ..write('lastCheckOutcome: $lastCheckOutcome, ')
           ..write('lastCheckCode: $lastCheckCode, ')
-          ..write('checkCadence: $checkCadence')
+          ..write('checkCadence: $checkCadence, ')
+          ..write('retentionDays: $retentionDays')
           ..write(')'))
         .toString();
   }
@@ -3591,6 +3647,17 @@ class $MediaFilesTable extends MediaFiles
         type: DriftSqlType.int,
         requiredDuringInsert: false,
       ).withConverter<DateTime?>($MediaFilesTable.$converterdownloadedAtn);
+  static const VerificationMeta _contentHashMeta = const VerificationMeta(
+    'contentHash',
+  );
+  @override
+  late final GeneratedColumn<String> contentHash = GeneratedColumn<String>(
+    'content_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3609,6 +3676,7 @@ class $MediaFilesTable extends MediaFiles
     durationMs,
     sizeBytes,
     downloadedAt,
+    contentHash,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3707,6 +3775,15 @@ class $MediaFilesTable extends MediaFiles
         sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
       );
     }
+    if (data.containsKey('content_hash')) {
+      context.handle(
+        _contentHashMeta,
+        contentHash.isAcceptableOrUnknown(
+          data['content_hash']!,
+          _contentHashMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3790,6 +3867,10 @@ class $MediaFilesTable extends MediaFiles
           data['${effectivePrefix}downloaded_at'],
         ),
       ),
+      contentHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_hash'],
+      ),
     );
   }
 
@@ -3825,6 +3906,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
   final int? durationMs;
   final int? sizeBytes;
   final DateTime? downloadedAt;
+  final String? contentHash;
   const MediaFileRow({
     required this.id,
     required this.contentId,
@@ -3842,6 +3924,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
     this.durationMs,
     this.sizeBytes,
     this.downloadedAt,
+    this.contentHash,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3890,6 +3973,9 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
         $MediaFilesTable.$converterdownloadedAtn.toSql(downloadedAt),
       );
     }
+    if (!nullToAbsent || contentHash != null) {
+      map['content_hash'] = Variable<String>(contentHash);
+    }
     return map;
   }
 
@@ -3929,6 +4015,9 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
       downloadedAt: downloadedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(downloadedAt),
+      contentHash: contentHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contentHash),
     );
   }
 
@@ -3954,6 +4043,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       sizeBytes: serializer.fromJson<int?>(json['sizeBytes']),
       downloadedAt: serializer.fromJson<DateTime?>(json['downloadedAt']),
+      contentHash: serializer.fromJson<String?>(json['contentHash']),
     );
   }
   @override
@@ -3976,6 +4066,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
       'durationMs': serializer.toJson<int?>(durationMs),
       'sizeBytes': serializer.toJson<int?>(sizeBytes),
       'downloadedAt': serializer.toJson<DateTime?>(downloadedAt),
+      'contentHash': serializer.toJson<String?>(contentHash),
     };
   }
 
@@ -3996,6 +4087,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
     Value<int?> durationMs = const Value.absent(),
     Value<int?> sizeBytes = const Value.absent(),
     Value<DateTime?> downloadedAt = const Value.absent(),
+    Value<String?> contentHash = const Value.absent(),
   }) => MediaFileRow(
     id: id ?? this.id,
     contentId: contentId ?? this.contentId,
@@ -4013,6 +4105,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
     sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
     downloadedAt: downloadedAt.present ? downloadedAt.value : this.downloadedAt,
+    contentHash: contentHash.present ? contentHash.value : this.contentHash,
   );
   MediaFileRow copyWithCompanion(MediaFilesCompanion data) {
     return MediaFileRow(
@@ -4044,6 +4137,9 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
       downloadedAt: data.downloadedAt.present
           ? data.downloadedAt.value
           : this.downloadedAt,
+      contentHash: data.contentHash.present
+          ? data.contentHash.value
+          : this.contentHash,
     );
   }
 
@@ -4065,7 +4161,8 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
           ..write('height: $height, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
-          ..write('downloadedAt: $downloadedAt')
+          ..write('downloadedAt: $downloadedAt, ')
+          ..write('contentHash: $contentHash')
           ..write(')'))
         .toString();
   }
@@ -4088,6 +4185,7 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
     durationMs,
     sizeBytes,
     downloadedAt,
+    contentHash,
   );
   @override
   bool operator ==(Object other) =>
@@ -4108,7 +4206,8 @@ class MediaFileRow extends DataClass implements Insertable<MediaFileRow> {
           other.height == this.height &&
           other.durationMs == this.durationMs &&
           other.sizeBytes == this.sizeBytes &&
-          other.downloadedAt == this.downloadedAt);
+          other.downloadedAt == this.downloadedAt &&
+          other.contentHash == this.contentHash);
 }
 
 class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
@@ -4128,6 +4227,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
   final Value<int?> durationMs;
   final Value<int?> sizeBytes;
   final Value<DateTime?> downloadedAt;
+  final Value<String?> contentHash;
   const MediaFilesCompanion({
     this.id = const Value.absent(),
     this.contentId = const Value.absent(),
@@ -4145,6 +4245,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
     this.durationMs = const Value.absent(),
     this.sizeBytes = const Value.absent(),
     this.downloadedAt = const Value.absent(),
+    this.contentHash = const Value.absent(),
   });
   MediaFilesCompanion.insert({
     this.id = const Value.absent(),
@@ -4163,6 +4264,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
     this.durationMs = const Value.absent(),
     this.sizeBytes = const Value.absent(),
     this.downloadedAt = const Value.absent(),
+    this.contentHash = const Value.absent(),
   }) : contentId = Value(contentId),
        mediaType = Value(mediaType),
        sourceUrl = Value(sourceUrl),
@@ -4184,6 +4286,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
     Expression<int>? durationMs,
     Expression<int>? sizeBytes,
     Expression<int>? downloadedAt,
+    Expression<String>? contentHash,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4202,6 +4305,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
       if (durationMs != null) 'duration_ms': durationMs,
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (downloadedAt != null) 'downloaded_at': downloadedAt,
+      if (contentHash != null) 'content_hash': contentHash,
     });
   }
 
@@ -4222,6 +4326,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
     Value<int?>? durationMs,
     Value<int?>? sizeBytes,
     Value<DateTime?>? downloadedAt,
+    Value<String?>? contentHash,
   }) {
     return MediaFilesCompanion(
       id: id ?? this.id,
@@ -4240,6 +4345,7 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
       durationMs: durationMs ?? this.durationMs,
       sizeBytes: sizeBytes ?? this.sizeBytes,
       downloadedAt: downloadedAt ?? this.downloadedAt,
+      contentHash: contentHash ?? this.contentHash,
     );
   }
 
@@ -4300,6 +4406,9 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
         $MediaFilesTable.$converterdownloadedAtn.toSql(downloadedAt.value),
       );
     }
+    if (contentHash.present) {
+      map['content_hash'] = Variable<String>(contentHash.value);
+    }
     return map;
   }
 
@@ -4321,7 +4430,8 @@ class MediaFilesCompanion extends UpdateCompanion<MediaFileRow> {
           ..write('height: $height, ')
           ..write('durationMs: $durationMs, ')
           ..write('sizeBytes: $sizeBytes, ')
-          ..write('downloadedAt: $downloadedAt')
+          ..write('downloadedAt: $downloadedAt, ')
+          ..write('contentHash: $contentHash')
           ..write(')'))
         .toString();
   }
@@ -6734,6 +6844,10 @@ abstract class _$StorizeDatabase extends GeneratedDatabase {
     'idx_media_file_status',
     'CREATE INDEX idx_media_file_status ON media_file (status)',
   );
+  late final Index idxMediaFileContentHash = Index(
+    'idx_media_file_content_hash',
+    'CREATE INDEX idx_media_file_content_hash ON media_file (content_hash)',
+  );
   late final Index idxCheckRunScopeStartedAt = Index(
     'idx_check_run_scope_started_at',
     'CREATE INDEX idx_check_run_scope_started_at ON check_run (scope, started_at)',
@@ -6772,6 +6886,7 @@ abstract class _$StorizeDatabase extends GeneratedDatabase {
     idxContentKindPostedAt,
     idxContentTargetKindPostedAt,
     idxMediaFileStatus,
+    idxMediaFileContentHash,
     idxCheckRunScopeStartedAt,
     idxActivityEventAt,
     idxProfileSnapshotTargetTakenAt,
@@ -7262,6 +7377,7 @@ typedef $$TargetsTableCreateCompanionBuilder = TargetsCompanion Function({
   Value<TargetCheckOutcome?> lastCheckOutcome,
   Value<String?> lastCheckCode,
   Value<CheckCadence> checkCadence,
+  Value<int?> retentionDays,
 });
 typedef $$TargetsTableUpdateCompanionBuilder = TargetsCompanion Function({
   Value<int> id,
@@ -7297,6 +7413,7 @@ typedef $$TargetsTableUpdateCompanionBuilder = TargetsCompanion Function({
   Value<TargetCheckOutcome?> lastCheckOutcome,
   Value<String?> lastCheckCode,
   Value<CheckCadence> checkCadence,
+  Value<int?> retentionDays,
 });
 
 final class $$TargetsTableReferences
@@ -7587,6 +7704,11 @@ class $$TargetsTableFilterComposer
   get checkCadence => $composableBuilder(
     column: $table.checkCadence,
     builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<int> get retentionDays => $composableBuilder(
+    column: $table.retentionDays,
+    builder: (column) => ColumnFilters(column),
   );
 
   $$LoginAccountsTableFilterComposer get loginAccountId {
@@ -7882,6 +8004,11 @@ class $$TargetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get retentionDays => $composableBuilder(
+    column: $table.retentionDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$LoginAccountsTableOrderingComposer get loginAccountId {
     final $$LoginAccountsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8071,6 +8198,11 @@ class $$TargetsTableAnnotationComposer
         column: $table.checkCadence,
         builder: (column) => column,
       );
+
+  GeneratedColumn<int> get retentionDays => $composableBuilder(
+    column: $table.retentionDays,
+    builder: (column) => column,
+  );
 
   $$LoginAccountsTableAnnotationComposer get loginAccountId {
     final $$LoginAccountsTableAnnotationComposer composer = $composerBuilder(
@@ -8264,6 +8396,7 @@ class $$TargetsTableTableManager
                     const Value.absent(),
                 Value<String?> lastCheckCode = const Value.absent(),
                 Value<CheckCadence> checkCadence = const Value.absent(),
+                Value<int?> retentionDays = const Value.absent(),
               }) => TargetsCompanion(
                 id: id,
                 platform: platform,
@@ -8298,6 +8431,7 @@ class $$TargetsTableTableManager
                 lastCheckOutcome: lastCheckOutcome,
                 lastCheckCode: lastCheckCode,
                 checkCadence: checkCadence,
+                retentionDays: retentionDays,
               ),
           createCompanionCallback:
               ({
@@ -8335,6 +8469,7 @@ class $$TargetsTableTableManager
                     const Value.absent(),
                 Value<String?> lastCheckCode = const Value.absent(),
                 Value<CheckCadence> checkCadence = const Value.absent(),
+                Value<int?> retentionDays = const Value.absent(),
               }) => TargetsCompanion.insert(
                 id: id,
                 platform: platform,
@@ -8369,6 +8504,7 @@ class $$TargetsTableTableManager
                 lastCheckOutcome: lastCheckOutcome,
                 lastCheckCode: lastCheckCode,
                 checkCadence: checkCadence,
+                retentionDays: retentionDays,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -9193,6 +9329,7 @@ typedef $$MediaFilesTableCreateCompanionBuilder = MediaFilesCompanion Function({
   Value<int?> durationMs,
   Value<int?> sizeBytes,
   Value<DateTime?> downloadedAt,
+  Value<String?> contentHash,
 });
 typedef $$MediaFilesTableUpdateCompanionBuilder = MediaFilesCompanion Function({
   Value<int> id,
@@ -9211,6 +9348,7 @@ typedef $$MediaFilesTableUpdateCompanionBuilder = MediaFilesCompanion Function({
   Value<int?> durationMs,
   Value<int?> sizeBytes,
   Value<DateTime?> downloadedAt,
+  Value<String?> contentHash,
 });
 
 final class $$MediaFilesTableReferences
@@ -9322,6 +9460,11 @@ class $$MediaFilesTableFilterComposer
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
+  ColumnFilters<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ContentsTableFilterComposer get contentId {
     final $$ContentsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -9430,6 +9573,11 @@ class $$MediaFilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ContentsTableOrderingComposer get contentId {
     final $$ContentsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9521,6 +9669,11 @@ class $$MediaFilesTableAnnotationComposer
         builder: (column) => column,
       );
 
+  GeneratedColumn<String> get contentHash => $composableBuilder(
+    column: $table.contentHash,
+    builder: (column) => column,
+  );
+
   $$ContentsTableAnnotationComposer get contentId {
     final $$ContentsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -9589,6 +9742,7 @@ class $$MediaFilesTableTableManager
                 Value<int?> durationMs = const Value.absent(),
                 Value<int?> sizeBytes = const Value.absent(),
                 Value<DateTime?> downloadedAt = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
               }) => MediaFilesCompanion(
                 id: id,
                 contentId: contentId,
@@ -9606,6 +9760,7 @@ class $$MediaFilesTableTableManager
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
                 downloadedAt: downloadedAt,
+                contentHash: contentHash,
               ),
           createCompanionCallback:
               ({
@@ -9625,6 +9780,7 @@ class $$MediaFilesTableTableManager
                 Value<int?> durationMs = const Value.absent(),
                 Value<int?> sizeBytes = const Value.absent(),
                 Value<DateTime?> downloadedAt = const Value.absent(),
+                Value<String?> contentHash = const Value.absent(),
               }) => MediaFilesCompanion.insert(
                 id: id,
                 contentId: contentId,
@@ -9642,6 +9798,7 @@ class $$MediaFilesTableTableManager
                 durationMs: durationMs,
                 sizeBytes: sizeBytes,
                 downloadedAt: downloadedAt,
+                contentHash: contentHash,
               ),
           withReferenceMapper: (p0) => p0
               .map(

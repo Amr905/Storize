@@ -152,6 +152,7 @@ Future<AppComposition> composeProduction({
     moveState: SharedPrefsMoveStateStore(),
     expiryAlerts: SharedPrefsExpiryAlertStore(),
     profilePictures: PrivateProfilePictures(privateFiles),
+    hasher: PluginContentHasher(plugin, privateFiles),
     moveScheduler: scheduler,
     moveNotifier: NotificationMoveNotifier(
       port: notificationPort,
@@ -282,6 +283,8 @@ List<Override> appOverrides(AppComposition c) => [
   moveStateStoreProvider.overrideWithValue(c.parts.moveState),
   moveSchedulerProvider.overrideWithValue(c.parts.moveScheduler),
   profileHistoryRepoProvider.overrideWithValue(c.profileHistory),
+  storageRepoProvider.overrideWithValue(c.storageRepo),
+  contentHasherProvider.overrideWithValue(c.parts.hasher),
   profilePictureStoreProvider.overrideWithValue(c.parts.profilePictures),
   recordProfileSnapshotProvider.overrideWithValue(c.recordProfileSnapshot),
   mediaCacheProvider.overrideWithValue(c.parts.cache),

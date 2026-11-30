@@ -239,6 +239,24 @@ final class PrivateFiles {
     return hex((await sink.hash()).bytes);
   }
 
+  /// Runs [use] with a scratch file inside the private folder (hidden from
+  /// the gallery by `.nomedia`) and always deletes it afterwards. The native
+  /// export only writes inside this folder, so a gallery file can be hashed by
+  /// exporting it here (FR-85).
+  Future<T> withScratchFile<T>(Future<T> Function(File scratch) use) async {
+    final base = await root();
+    final dir = Directory('${base.path}/.scratch');
+    await dir.create(recursive: true);
+    final file = File(
+      '${dir.path}/${_random.nextInt(1 << 32).toRadixString(16)}.part',
+    );
+    try {
+      return await use(file);
+    } finally {
+      await _discard(file);
+    }
+  }
+
   /// The sha256 of [bytes], as lower-case hex.
   static String sha256OfBytes(List<int> bytes) =>
       hex(const DartSha256().hashSync(bytes).bytes);
