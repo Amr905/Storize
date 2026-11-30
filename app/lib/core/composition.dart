@@ -854,6 +854,11 @@ final class AppComposition {
     return sub;
   }
 
+  /// Registers the periodic tasks now, with the adaptive story frequency
+  /// (FR-83). The Settings screen and login call it instead of the
+  /// scheduler, so the period is right at once. Never throws.
+  Future<void> reapplySchedule() => _applySchedule(force: true);
+
   (int, int, bool)? _appliedSchedule;
   Future<void> _applyChain = Future<void>.value();
 

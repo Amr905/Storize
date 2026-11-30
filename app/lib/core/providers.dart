@@ -65,6 +65,23 @@ final schedulerProvider = Provider<Scheduler>(
   (ref) => _unwired('schedulerProvider'),
 );
 
+/// Re-registers the periodic tasks from the current settings and targets
+/// (FR-83). Production overrides it with `AppComposition.reapplySchedule`,
+/// which uses the adaptive story frequency. The default applies the plain
+/// settings, for tests without a composition.
+final scheduleReapplyProvider = Provider<Future<void> Function()>(
+  (ref) => () async {
+    final s = await ref.read(settingsRepoProvider).get();
+    await ref
+        .read(schedulerProvider)
+        .apply(
+          storyMin: s.storyIntervalMin,
+          postMin: s.postIntervalMin,
+          wifiOnly: s.wifiOnly,
+        );
+  },
+);
+
 /// Whether the dev-only "Check now (debug, no limit)" may be offered. False
 /// unless the composition overrides it for the dev flavor (T-050).
 final allowUnmeteredProvider = Provider<bool>((ref) => false);

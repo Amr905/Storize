@@ -264,13 +264,8 @@ class SettingsActions {
   }
 
   Future<void> _reschedule(AppSettings Function(AppSettings) change) async {
-    final s = await _settings.update(change);
-    await _ref
-        .read(schedulerProvider)
-        .apply(
-          storyMin: s.storyIntervalMin,
-          postMin: s.postIntervalMin,
-          wifiOnly: s.wifiOnly,
-        );
+    await _settings.update(change);
+    // One path for the adaptive story frequency (FR-83).
+    await _ref.read(scheduleReapplyProvider)();
   }
 }

@@ -270,6 +270,7 @@ List<Override> appOverrides(AppComposition c) => [
   ),
   contentPlatformProvider.overrideWithValue(c.platform),
   schedulerProvider.overrideWithValue(c.scheduler),
+  scheduleReapplyProvider.overrideWithValue(c.reapplySchedule),
   allowUnmeteredProvider.overrideWithValue(c.parts.allowUnmetered),
   backfillHistoryProvider.overrideWithValue(c.backfillHistory),
   syncHighlightsProvider.overrideWithValue(c.syncHighlights),
